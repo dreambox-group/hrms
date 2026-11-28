@@ -300,6 +300,15 @@ def arrange_departments(plan):
 
 	for name in DELETED_DEPARTMENTS:
 		if frappe.db.exists("Department", name):
+			# its row in Drea Finance Settings > Departments -> Divisions goes first, or the delete is
+			# refused as linked (production, 28 Nov 2026: the separation patch had moved it there)
+			if frappe.db.exists("Drea Finance Department", {"parent": "Drea Finance Settings", "department": name}):
+				plan.do(
+					f"Drea Finance Settings: drop the division row of department {name!r}",
+					lambda n=name: frappe.db.delete(
+						"Drea Finance Department", {"parent": "Drea Finance Settings", "department": n}
+					),
+				)
 			plan.do(f"Delete department {name!r}", lambda n=name: frappe.delete_doc("Department", n, ignore_permissions=True))
 
 

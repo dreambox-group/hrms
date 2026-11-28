@@ -61,11 +61,13 @@ def column_values(doctype, fields):
 
 
 def read_old_values() -> dict:
+	# frappe.qb, not raw SQL: erp-demo, on the same image, runs on MariaDB (28 Nov 2026)
+	table = frappe.qb.DocType("Singles")
 	singles = dict(
-		frappe.db.sql(
-			"""select field, value from "tabSingles" where doctype = 'HR Settings' and field in %s""",
-			[HR_SETTINGS_FIELDS],
-		)
+		frappe.qb.from_(table)
+		.select(table.field, table.value)
+		.where((table.doctype == "HR Settings") & table.field.isin(HR_SETTINGS_FIELDS))
+		.run()
 	)
 	try:
 		api_key = get_decrypted_password(
