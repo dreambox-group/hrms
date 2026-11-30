@@ -117,7 +117,8 @@ FINANCE_CODES = {
 	"PPH21_COMPANY": ("PPh 21 ditanggung perusahaan", "employer", "510521", "210421"),
 }
 
-# disabled, never deleted: the single 4% "BPJS" deduction (wrong rate, no split), the duplicate
+# disabled where they exist (production deleted them once unused; owner, 30 Nov 2026): the single 4% "BPJS"
+# deduction (wrong rate, no split), the duplicate
 # "Income Tax" (PPh21 covers it), PPh23 (a tax on payments to vendors, not on salaries), the
 # second basic pay "Gaji Pokok Denalo" (Basic does it for every company), and Arrear and Leave
 # Encashment (not used: no back pay runs, leave is not paid out), and the employee's BPJS

@@ -352,6 +352,10 @@ scheduler_events = {
 		"hrms.telemetry.capture_daily_attendance_pulse",
 		"hrms.hr.doctype.leave_application.leave_calendar.push_missing_leave_to_google_calendar",
 		"hrms.hr.doctype.compensatory_leave_request.cuti_pengganti.process_expired",
+		# both set on Drea Automation Settings: next year's holiday list for every CV (from 1 October)
+		# and the annual leave quota (next year's from 1 October)
+		"hrms.hr.drea_holidays.prepare_next_holiday_lists",
+		"hrms.hr.drea_annual_leave.give_annual_leave",
 	],
 	"daily_long": [
 		"hrms.hr.doctype.leave_ledger_entry.leave_ledger_entry.process_expired_allocation",

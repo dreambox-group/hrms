@@ -72,3 +72,4 @@ hrms.patches.v16_0.drea_whole_rupiah
 hrms.patches.v16_0.separate_drea_finance
 hrms.patches.v16_0.home_without_accounting_widgets
 hrms.patches.v16_0.drea_payroll_fields
+hrms.patches.v16_0.drea_automation_settings

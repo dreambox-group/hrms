@@ -1,0 +1,166 @@
+{
+ "actions": [],
+ "creation": "2026-11-30 21:00:00.000000",
+ "description": "What Drea HR does by itself each year, and when.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "holiday_list_section",
+  "make_next_holiday_list",
+  "include_cuti_bersama",
+  "column_break_holiday_list",
+  "holiday_list_day",
+  "holiday_list_month",
+  "annual_leave_section",
+  "give_annual_leave",
+  "annual_leave_type",
+  "annual_leave_days",
+  "months_before_leave",
+  "column_break_annual_leave",
+  "next_year_quota_day",
+  "next_year_quota_month",
+  "annual_leave_note",
+  "other_automations_section",
+  "other_automations"
+ ],
+ "fields": [
+  {
+   "fieldname": "holiday_list_section",
+   "fieldtype": "Section Break",
+   "label": "Next Year's Holiday List"
+  },
+  {
+   "default": "1",
+   "description": "Makes next year's holiday list (Saturdays, Sundays and Indonesia's public holidays), assigns it to every CV from the day the current list ends, and gives each HR Manager a to-do to check it against the SKB 3 Menteri.",
+   "fieldname": "make_next_holiday_list",
+   "fieldtype": "Check",
+   "label": "Make Next Year's Holiday List"
+  },
+  {
+   "default": "0",
+   "depends_on": "make_next_holiday_list",
+   "description": "Cuti bersama are the company's choice; the SKB lets each company decide. Off: they are working days.",
+   "fieldname": "include_cuti_bersama",
+   "fieldtype": "Check",
+   "label": "Include Cuti Bersama as Days Off"
+  },
+  {
+   "fieldname": "column_break_holiday_list",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "depends_on": "make_next_holiday_list",
+   "description": "Make it on this day and month, before the current list ends.",
+   "fieldname": "holiday_list_day",
+   "fieldtype": "Int",
+   "label": "Make It On (Day)"
+  },
+  {
+   "default": "October",
+   "depends_on": "make_next_holiday_list",
+   "fieldname": "holiday_list_month",
+   "fieldtype": "Select",
+   "label": "Make It On (Month)",
+   "options": "January\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember"
+  },
+  {
+   "fieldname": "annual_leave_section",
+   "fieldtype": "Section Break",
+   "label": "Annual Leave Quota"
+  },
+  {
+   "default": "1",
+   "description": "Gives each employee their annual leave for the calendar year. After the months of work below: the full quota from 1 January. In the year someone reaches them: one twelfth of the quota for each month from then to December. Unused days don't carry over.",
+   "fieldname": "give_annual_leave",
+   "fieldtype": "Check",
+   "label": "Give Annual Leave"
+  },
+  {
+   "default": "Casual Leave",
+   "depends_on": "give_annual_leave",
+   "fieldname": "annual_leave_type",
+   "fieldtype": "Link",
+   "label": "Leave Type",
+   "options": "Leave Type"
+  },
+  {
+   "default": "12",
+   "depends_on": "give_annual_leave",
+   "fieldname": "annual_leave_days",
+   "fieldtype": "Int",
+   "label": "Days per Year"
+  },
+  {
+   "default": "12",
+   "depends_on": "give_annual_leave",
+   "fieldname": "months_before_leave",
+   "fieldtype": "Int",
+   "label": "Months of Work Before the First Quota"
+  },
+  {
+   "fieldname": "column_break_annual_leave",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "1",
+   "depends_on": "give_annual_leave",
+   "description": "Next year's quota is given from this day, so staff can request leave for January and February before the year starts.",
+   "fieldname": "next_year_quota_day",
+   "fieldtype": "Int",
+   "label": "Give Next Year's Quota On (Day)"
+  },
+  {
+   "default": "October",
+   "depends_on": "give_annual_leave",
+   "fieldname": "next_year_quota_month",
+   "fieldtype": "Select",
+   "label": "Give Next Year's Quota On (Month)",
+   "options": "January\nFebruary\nMarch\nApril\nMay\nJune\nJuly\nAugust\nSeptember\nOctober\nNovember\nDecember"
+  },
+  {
+   "depends_on": "give_annual_leave",
+   "fieldname": "annual_leave_note",
+   "fieldtype": "HTML",
+   "options": "<p class=\"text-muted small\">Employee types with no quota (Intern, Freelance) are set in <a href=\"/desk/hr-settings\">HR Settings</a> &gt; Employee Types without Leave Allocation. A quota already given for a year is never changed; HR can edit it on the Leave Allocation.</p>"
+  },
+  {
+   "fieldname": "other_automations_section",
+   "fieldtype": "Section Break",
+   "label": "Other Automations"
+  },
+  {
+   "fieldname": "other_automations",
+   "fieldtype": "HTML",
+   "options": "<ul class=\"small\">\n<li><b>Shifts</b>: every hour, made from each person's <a href=\"/desk/shift-schedule-assignment\">Shift Schedule Assignment</a> (90 days ahead).</li>\n<li><b>Attendance and late marking</b>: from check-ins, set on each <a href=\"/desk/shift-type\">Shift Type</a> (WFO, WFH).</li>\n<li><b>Automatic Check-in</b>: ticked on the <a href=\"/desk/employee\">Employee</a> page, for people who don't check in.</li>\n<li><b>Cuti Pengganti expiry</b>: months set in <a href=\"/desk/hr-settings\">HR Settings</a>.</li>\n<li><b>Payroll to Drea Finance</b>: sent when a Payroll Entry's salary slips are submitted, set in <a href=\"/desk/drea-finance-settings\">Drea Finance Settings</a>.</li>\n<li>Every job, when it last ran, and a switch to pause it: <a href=\"/desk/scheduled-job-type\">Scheduled Job Type</a>.</li>\n</ul>"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-11-30 23:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "HR",
+ "name": "Drea Automation Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "read": 1,
+   "role": "HR Manager",
+   "write": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
