@@ -392,6 +392,12 @@ before_tests = "hrms.tests.test_utils.before_tests"
 # get matching queries for Bank Reconciliation
 get_matching_queries = "hrms.hr.utils.get_matching_queries"
 
+# a column's new width in a desk list is saved only by those who may change the list's shared settings;
+# for anyone else it stays on the page, without a "Not permitted" pop-up (hrms.overrides.list_view_settings)
+override_whitelisted_methods = {
+	"frappe.desk.doctype.list_view_settings.list_view_settings.save_listview_settings": "hrms.overrides.list_view_settings.save_listview_settings",
+}
+
 regional_overrides = {
 	"India": {
 		"hrms.hr.utils.calculate_annual_eligible_hra_exemption": "hrms.regional.india.utils.calculate_annual_eligible_hra_exemption",
