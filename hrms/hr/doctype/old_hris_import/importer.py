@@ -13,6 +13,7 @@ is reported, not guessed.
 """
 
 import re
+import tempfile
 from collections import Counter, defaultdict
 from datetime import date
 
@@ -1037,7 +1038,19 @@ def after_weekdays(start, count):
 
 
 def file_path(file_url):
-	return frappe.get_doc("File", {"file_url": file_url}).get_full_path()
+	"""The workbook on disk. Production keeps uploads in external storage (R2, through
+	dfp_external_storage; 30 Nov 2026): such a file ("/file/<id>/<name>") has no path on disk, so
+	its content is copied to a temporary file first."""
+	file_doc = frappe.get_doc("File", {"file_url": file_url})
+	if file_url.startswith(("/files/", "/private/files/")):
+		return file_doc.get_full_path()
+	content = file_doc.get_content()
+	if isinstance(content, str):
+		content = content.encode()
+	suffix = "." + file_url.rsplit(".", 1)[-1] if "." in file_url.rsplit("/", 1)[-1] else ""
+	with tempfile.NamedTemporaryFile(prefix="old_hris_", suffix=suffix, delete=False) as copy:
+		copy.write(content)
+	return copy.name
 
 
 def file_name(file_url):

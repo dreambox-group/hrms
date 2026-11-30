@@ -3,6 +3,7 @@
 
 import io
 import json
+import os
 from unittest.mock import patch
 
 import openpyxl
@@ -129,6 +130,22 @@ class TestOldHRISImport(HRMSTestSuite):
 
 	def employee(self, old_id):
 		return frappe.db.get_value("Employee", {"employee_number": old_id})
+
+	def test_reads_a_workbook_kept_in_external_storage(self):
+		# production keeps uploads on R2 (dfp_external_storage): "/file/<id>/<name>" has no path on disk
+		from unittest.mock import MagicMock
+
+		from hrms.hr.doctype.old_hris_import.importer import file_path
+
+		remote = MagicMock()
+		remote.get_content.return_value = b"workbook bytes"
+		remote.get_full_path.side_effect = AssertionError("no path on disk for a remote file")
+		with patch("hrms.hr.doctype.old_hris_import.importer.frappe.get_doc", return_value=remote):
+			path = file_path("/file/aac6d458dc/Employees.xlsx")
+		self.assertTrue(path.endswith(".xlsx"))
+		with open(path, "rb") as f:
+			self.assertEqual(f.read(), b"workbook bytes")
+		os.remove(path)
 
 	def test_check_saves_nothing_and_fills_the_matching(self):
 		# outside tests, a new login queues its contact job for after the commit; it must not outlive the check
