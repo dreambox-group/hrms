@@ -108,7 +108,7 @@
 				</div>
 			</template>
 
-			<!-- an office shift checked in from too far away: allowed with a reason, shown to supervisors and HR -->
+			<!-- an office shift checked in from too far away: allowed with a reason; the supervisor decides today -->
 			<div
 				v-if="outsideOffice"
 				class="flex flex-col gap-3 rounded-xl border border-[#F5C94A] bg-[#FFF8DB] p-3.5 text-[#7A5500]"
@@ -119,7 +119,7 @@
 						{{ __("You are {0} from {1}", [distanceLabel(distance), officeLocation.data.name]) }}
 					</div>
 					<div class="mt-1 text-sm leading-snug">
-						{{ __("Office check-in counts within {0} m. Why are you checking in from here? Your supervisors and HR will see this today.", [officeLocation.data.radius]) }}
+						{{ __("Office check-in counts within {0} m. Why are you checking in from here? Your supervisor decides today: if they decline, the day counts as late.", [officeLocation.data.radius]) }}
 					</div>
 				</div>
 				<div role="radiogroup" :aria-label="__('Reason')" class="flex flex-col gap-2">
@@ -145,6 +145,17 @@
 						</span>
 						{{ option }}
 					</button>
+				</div>
+				<div class="flex flex-col gap-1.5">
+					<label for="outside-note" class="text-sm font-semibold">{{ __("Note for your supervisor (optional)") }}</label>
+					<textarea
+						id="outside-note"
+						v-model="outsideNote"
+						rows="2"
+						maxlength="280"
+						:placeholder="__('e.g. which client, or where')"
+						class="rounded-xl border border-[#C3C6D4] bg-white px-3.5 py-2.5 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
+					></textarea>
 				</div>
 			</div>
 
@@ -206,6 +217,7 @@ const canCheckIn = computed(() => Boolean(settings.data?.allow_employee_checkin_
 // the office of today's shift, if it has a check-in radius
 const officeLocation = createResource({ url: "hrms.api.employee_app.get_my_checkin_location" })
 const outsideReason = ref("")
+const outsideNote = ref("")
 
 // metres between two points on the globe (haversine), as the server measures it
 function metresBetween(lat1, lon1, lat2, lon2) {
@@ -221,6 +233,12 @@ const distance = computed(() => {
 	return metresBetween(office.latitude, office.longitude, latitude.value, longitude.value)
 })
 const outsideOffice = computed(() => distance.value != null && distance.value > officeLocation.data.radius)
+// where the supervisor's decision on today's check-in outside the office stands
+const OUTSIDE_STATUS = {
+	Open: __("waiting for your supervisor"),
+	Approved: __("accepted by your supervisor"),
+	Rejected: __("declined, counts as late"),
+}
 const distanceLabel = (metres) =>
 	metres >= 1000 ? __("{0} km", [(metres / 1000).toFixed(1)]) : __("{0} m", [Math.round(metres)])
 
@@ -276,8 +294,9 @@ const today = computed(() => {
 		}
 	}
 	if (firstInToday.value) {
-		const late = row.status === "Late"
 		const outside = row.outside_office
+		// a check-in outside the office that the supervisor declined counts as late
+		const late = row.status === "Late" || outside?.status === "Rejected"
 		return {
 			...base,
 			badge: late ? __("Late") : __("On time"),
@@ -285,7 +304,13 @@ const today = computed(() => {
 			done: true,
 			title: __("Checked in at {0}", [firstInToday.value.format("HH:mm")]),
 			sub: outside
-				? [__("Outside the office ({0})", [distanceLabel(outside.office_distance)]), outside.outside_office_reason].join(" · ")
+				? [
+						__("Outside the office ({0})", [distanceLabel(outside.office_distance)]),
+						outside.outside_office_reason,
+						OUTSIDE_STATUS[outside.status],
+					]
+						.filter(Boolean)
+						.join(" · ")
 				: [shift && __("{0} today", [shift]), __("nothing else to do")].filter(Boolean).join(" · "),
 		}
 	}
@@ -388,6 +413,7 @@ function openCheckin() {
 	checkinTimestamp.value = dayjs().format("YYYY-MM-DD HH:mm:ss")
 	selfie.value = ""
 	outsideReason.value = ""
+	outsideNote.value = ""
 	sheetOpen.value = true
 	if (settings.data?.allow_geolocation_tracking) {
 		officeLocation.reload()
@@ -429,6 +455,7 @@ const submitLog = (logType) => {
 				latitude: latitude.value || null,
 				longitude: longitude.value || null,
 				outside_office_reason: outsideOffice.value ? outsideReason.value : null,
+				outside_office_note: outsideOffice.value ? outsideNote.value : null,
 			},
 			{ onSuccess: onCheckedIn, onError: showErrors }
 		)
@@ -443,6 +470,7 @@ const submitLog = (logType) => {
 			latitude: latitude.value,
 			longitude: longitude.value,
 			outside_office_reason: outsideOffice.value ? outsideReason.value : null,
+			outside_office_note: outsideOffice.value ? outsideNote.value : null,
 		},
 		{
 			onSuccess(data) {

@@ -31,7 +31,6 @@ const STEPS = (__) => ({
 		[null, __("Attendance"), __("Your month at a glance: when you checked in, late days, leave and holidays.")],
 		["calendar", __("Your month"), __("Each day's status. Tap a day to see its check-ins; the arrows change the month.")],
 		["schedule", __("Your schedule"), __("Your shift and office.")],
-		["attendance-requests", __("Requests"), __("Ask to count days as work from home or on duty, or to work another shift.")],
 		["history", __("Check-in history"), __("Every check-in and check-out you made.")],
 		["team-attendance", __("Your team"), __("For supervisors: your team's month. Pick someone to see their days.")],
 		["help", __("Need this again?"), __("This button explains the screen you are on.")],

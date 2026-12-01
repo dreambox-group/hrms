@@ -111,7 +111,7 @@ class HRDashboard {
 				${this.changes(d.changes)}
 				${this.requests(d.requests)}
 				${this.leaveChanges(d.leave_changes || [])}
-				${this.outsideOffice(d.outside_office || [])}
+				${this.outsideOffice(d.outside_office_declined || [])}
 				${this.missingDocuments(d.missing_documents || [])}
 			</div>
 			<h2 class="hrd-section-title">${__("Module settings")}</h2>
@@ -343,23 +343,33 @@ class HRDashboard {
 			? rows
 					.map(
 						(row) => `
-						<a class="hrd-row" href="#" data-route='${route(["Form", "Employee Checkin", row.name])}'>
+						<a class="hrd-row" href="#" data-route='${route(["Form", "Attendance Request", row.name])}'>
 							<span>
 								<div class="hrd-strong">${esc(row.employee_name)} <span class="hrd-muted">· ${esc(row.department || "")}</span></div>
-								<div class="hrd-muted">${__("Checked in {0} · {1} from {2}", [
-									moment(row.time).format("HH:mm"),
+								<div class="hrd-muted">${__("{0}, checked in {1} · {2} from {3}", [
+									moment(row.from_date).format("ddd D MMM"),
+									row.time ? moment(row.time).format("HH:mm") : "",
 									row.office_distance >= 1000
 										? __("{0} km", [(row.office_distance / 1000).toFixed(1)])
-										: __("{0} m", [row.office_distance]),
+										: __("{0} m", [row.office_distance || 0]),
 									esc(row.location || __("the office")),
 								])}</div>
+								<div class="hrd-muted">${esc(
+									[row.declined_by && __("Declined by {0}", [row.declined_by]), row.note && `“${row.note}”`]
+										.filter(Boolean)
+										.join(" · ")
+								)}</div>
 							</span>
 							<span class="hrd-pill hrd-bg-orange">${esc(row.outside_office_reason || "")}</span>
 						</a>`
 					)
 					.join("")
-			: `<div class="hrd-empty">${__("Everyone who checked in for an office shift today was at the office.")}</div>`;
-		return card(__("Checked in outside the office today"), null, body);
+			: `<div class="hrd-empty">${__("No supervisor has declined a check-in outside the office in the last two weeks.")}</div>`;
+		return card(
+			__("Declined check-ins outside the office"),
+			[__("All"), ["List", "Attendance Request", { employee_checkin: ["is", "set"] }]],
+			body
+		);
 	}
 
 	missingDocuments(rows) {

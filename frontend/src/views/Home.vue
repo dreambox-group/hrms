@@ -41,15 +41,13 @@ import PenaltiesCard from "@/components/PenaltiesCard.vue"
 import AroundOffice from "@/components/AroundOffice.vue"
 import MyRequestsCard from "@/components/MyRequestsCard.vue"
 import QuickLinks from "@/components/QuickLinks.vue"
-import AttendanceIcon from "@/components/icons/AttendanceIcon.vue"
-import ShiftIcon from "@/components/icons/ShiftIcon.vue"
 import ExpenseIcon from "@/components/icons/ExpenseIcon.vue"
 import EmployeeAdvanceIcon from "@/components/icons/EmployeeAdvanceIcon.vue"
 
 import { useIsDesktop } from "@/composables/useIsDesktop"
 import { homeData } from "@/data/home"
 import { leaveBalance, myLeaves } from "@/data/leaves"
-import { showAttendanceRequests, showExpenses } from "@/utils/navigation"
+import { showExpenses } from "@/utils/navigation"
 
 const __ = inject("$translate")
 const dayjs = inject("$dayjs")
@@ -63,19 +61,10 @@ onIonViewWillEnter(() => {
 	myLeaves.reload()
 })
 
-// requests that HR Settings can switch on for the app; leave has its own card
+// requests that HR Settings can switch on for the app; leave has its own card. No attendance or shift
+// requests: a check-in outside the office goes to the supervisor by itself, and HR handles the rest
 const extraLinks = computed(() =>
 	[
-		showAttendanceRequests.value && {
-			icon: markRaw(AttendanceIcon),
-			title: __("Request Attendance"),
-			route: "AttendanceRequestFormView",
-		},
-		showAttendanceRequests.value && {
-			icon: markRaw(ShiftIcon),
-			title: __("Request a Shift"),
-			route: "ShiftRequestFormView",
-		},
 		showExpenses.value && { icon: markRaw(ExpenseIcon), title: __("Claim an Expense"), route: "ExpenseClaimFormView" },
 		showExpenses.value && {
 			icon: markRaw(EmployeeAdvanceIcon),

@@ -55,6 +55,12 @@
 					class="w-full lg:w-auto"
 					:full-width="!isDesktop"
 				/>
+				<LeaveDecisionButtons
+					v-else-if="item.attendanceRequest"
+					:attendance-request="item.attendanceRequest"
+					class="w-full lg:w-auto"
+					:full-width="!isDesktop"
+				/>
 				<button
 					v-else-if="item.action"
 					type="button"
@@ -97,7 +103,6 @@ const props = defineProps({ limit: { type: Number, default: 0 } })
 
 const OTHER_ROUTES = {
 	"Expense Claim": "ExpenseClaimsDashboard",
-	"Shift Request": "AttendanceDashboard",
 }
 
 function dates(from, to) {
@@ -157,8 +162,9 @@ const items = computed(() => {
 		})
 	}
 
-	// today only: people the user supervises who checked in away from their office
-	for (const row of data.outside_office || []) {
+	// today only: people the user supervises who checked in away from their office; declined counts as
+	// late, not decided today counts as present
+	for (const row of data.outside_office_approvals || []) {
 		list.push({
 			key: `outside-${row.name}`,
 			who: row.employee_name,
@@ -167,13 +173,18 @@ const items = computed(() => {
 			kind: __("Outside the office"),
 			tone: "warn",
 			title: row.outside_office_reason,
-			meta: __("Checked in {0} · {1} from {2}", [
-				dayjs(row.time).format("HH:mm"),
-				row.office_distance >= 1000
-					? __("{0} km", [(row.office_distance / 1000).toFixed(1)])
-					: __("{0} m", [row.office_distance]),
-				row.location || __("the office"),
-			]),
+			meta: [
+				__("Checked in {0} · {1} from {2}", [
+					dayjs(row.time).format("HH:mm"),
+					row.office_distance >= 1000
+						? __("{0} km", [(row.office_distance / 1000).toFixed(1)])
+						: __("{0} m", [row.office_distance]),
+					row.location || __("the office"),
+				]),
+				__("decide today; declined counts as late"),
+			].join(" · "),
+			note: row.note,
+			attendanceRequest: row.name,
 		})
 	}
 

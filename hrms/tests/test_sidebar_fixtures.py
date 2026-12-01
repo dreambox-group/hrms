@@ -117,9 +117,10 @@ class TestTheModulesResolveToTheirShippedArrangement(IntegrationTestCase):
 				resolved = resolve_sidebar(SIDEBAR_SHELLS[module], "Administrator")
 
 				self.assertIsNotNone(resolved)
+				# A row the fixture ships switched off (`hidden`) is the framework's to leave out.
 				self.assertEqual(
 					[item["label"] for item in resolved.items],
-					[item["label"] for item in shipped(module)["items"]],
+					[item["label"] for item in shipped(module)["items"] if not item.get("hidden")],
 				)
 
 	def test_the_label_and_icon_are_the_fixture_s(self):

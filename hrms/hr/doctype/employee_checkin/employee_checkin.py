@@ -41,6 +41,12 @@ class EmployeeCheckin(Document):
 		self.set_geolocation()
 		self.validate_distance_from_shift_location()
 
+	def after_insert(self):
+		# the day's first check-in outside the office asks the employee's supervisors (Drea)
+		from hrms.hr.doctype.attendance_request.outside_office import create_for_checkin
+
+		create_for_checkin(self)
+
 	def validate_selfie(self):
 		# employees checking themselves in must go through add_log_with_selfie; Automatic Check-in
 		# (hrms.hr.auto_checkin, server side only) has no camera
@@ -116,7 +122,8 @@ class EmployeeCheckin(Document):
 
 	def validate_distance_from_shift_location(self):
 		"""Outside the office's check-in radius the employee can still check in, with a reason
-		(Meeting di Luar / Sudah izin Supervisor); their supervisors and HR see it that day."""
+		(Meeting di Luar / Tugas di Luar / WFH) and an optional note; their supervisors decide on it that
+		day (hrms.hr.doctype.attendance_request.outside_office)."""
 		if not frappe.db.get_single_value("HR Settings", "allow_geolocation_tracking"):
 			return
 
@@ -130,13 +137,14 @@ class EmployeeCheckin(Document):
 		if not self.is_new():
 			return
 
+		from hrms.hr.doctype.attendance_request.outside_office import clean_note
 		from hrms.hr.office_range import OUTSIDE_OFFICE_REASONS, get_checkin_location
 
 		self.office_distance = None
 		self.outside_office_range = 0
 		location = get_checkin_location(self.employee, self.shift, self.time)
 		if not location:
-			self.outside_office_reason = None
+			self.outside_office_reason = self.outside_office_note = None
 			return
 
 		distance = get_distance_between_coordinates(
@@ -144,10 +152,11 @@ class EmployeeCheckin(Document):
 		)
 		self.office_distance = round(distance)
 		if distance <= location.radius:
-			self.outside_office_reason = None
+			self.outside_office_reason = self.outside_office_note = None
 			return
 
 		self.outside_office_range = 1
+		self.outside_office_note = clean_note(self.outside_office_note)
 		if self.outside_office_reason not in OUTSIDE_OFFICE_REASONS:
 			frappe.throw(
 				_(
@@ -233,6 +242,7 @@ def add_log_with_selfie(
 	longitude: str | float | None = None,
 	device_id: str | None = None,
 	outside_office_reason: str | None = None,
+	outside_office_note: str | None = None,
 ) -> Document:
 	"""Creates an Employee Checkin for the logged-in employee with a camera selfie attached.
 
@@ -245,6 +255,7 @@ def add_log_with_selfie(
 	:param longitude: (optional) Longitude of the employee.
 	:param device_id: (optional) Location / Device ID.
 	:param outside_office_reason: (optional) Why the employee checks in outside the office's radius.
+	:param outside_office_note: (optional) The employee's own words on it, e.g. which client.
 	"""
 	if not frappe.db.get_single_value("HR Settings", "allow_employee_checkin_from_mobile_app"):
 		frappe.throw(_("Checking in from the mobile app is disabled in HR Settings."))
@@ -272,6 +283,7 @@ def add_log_with_selfie(
 	doc.latitude = latitude
 	doc.longitude = longitude
 	doc.outside_office_reason = outside_office_reason
+	doc.outside_office_note = outside_office_note
 	doc.flags.selfie_checkin = True
 	# the employee is the session user's own; time and selfie are above the Employee role's permlevel
 	doc.insert(ignore_permissions=True)

@@ -79,7 +79,7 @@
   },
   {
    "added": 0,
-   "hidden": 0,
+   "hidden": 1,
    "icon": "coins-percent-duotone",
    "link_to": "Tax & Benefits",
    "link_type": "Sidebar",
@@ -102,7 +102,7 @@
    "title": "Drea Finance"
   }
  ],
- "modified": "2026-11-25 22:00:00.000000",
+ "modified": "2026-12-01 10:21:35.000000",
  "modified_by": "Administrator",
  "name": "hrms",
  "owner": "Administrator",

@@ -11,7 +11,7 @@ from frappe.utils import add_days, getdate, today
 from hrms.hr.doctype.leave_application.leave_calendar import get_leave_label
 from hrms.hr.doctype.leave_change_request.leave_change_request import get_open_requests
 from hrms.hr.doctype.leave_application.leave_documents import get_missing_documents
-from hrms.hr.office_range import get_outside_office_checkins
+from hrms.hr.doctype.attendance_request.outside_office import get_declined
 from hrms.hr.workforce_today import (
 	CHECKED_IN,
 	LATE,
@@ -68,7 +68,8 @@ def get_dashboard_data(company: str | None = None) -> dict:
 		"changes": get_people_changes(company, date),
 		"requests": get_other_requests(company),
 		"missing_documents": get_missing_documents({"company": company} if company else None),
-		"outside_office": get_outside_office_checkins(date, company=company or None),
+		# HR sees a check-in outside the office only once a supervisor declines it (owner, 1 Dec 2026)
+		"outside_office_declined": get_declined(add_days(date, -RECENT_DAYS), company or None),
 		"leave_changes": get_open_requests(company or None),
 	}
 
@@ -223,7 +224,8 @@ def get_other_requests(company: str | None) -> list[dict]:
 	company_filter = {"company": company} if company else {}
 	rows = [
 		("Expense Claim", _("Expense claims"), {"docstatus": 0, "approval_status": "Draft"}),
-		("Attendance Request", _("Attendance requests"), {"docstatus": 0}),
+		# HR's own, for days with no check-in; the supervisors decide on check-ins outside the office
+		("Attendance Request", _("Attendance requests"), {"docstatus": 0, "employee_checkin": ["is", "not set"]}),
 		("Shift Request", _("Shift requests"), {"docstatus": 0, "status": "Draft"}),
 		("Employee Advance", _("Employee advances"), {"docstatus": 0}),
 	]

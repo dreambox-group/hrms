@@ -24,6 +24,11 @@
   "reason",
   "column_break_4",
   "explanation",
+  "outside_office_section",
+  "employee_checkin",
+  "status",
+  "column_break_outside_office",
+  "approvers",
   "amended_from"
  ],
  "fields": [
@@ -134,12 +139,53 @@
    "fieldname": "include_holidays",
    "fieldtype": "Check",
    "label": "Include Holidays"
+  },
+  {
+   "collapsible": 0,
+   "depends_on": "employee_checkin",
+   "fieldname": "outside_office_section",
+   "fieldtype": "Section Break",
+   "label": "Outside-Office Check-in"
+  },
+  {
+   "description": "Made by Drea HR when the employee checked in away from their office on an office day. Their supervisors decide the same day: accepted counts as present, declined counts as late, not decided counts as present.",
+   "fieldname": "employee_checkin",
+   "fieldtype": "Link",
+   "label": "Employee Checkin",
+   "no_copy": 1,
+   "options": "Employee Checkin",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "depends_on": "employee_checkin",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "no_copy": 1,
+   "options": "\nOpen\nApproved\nRejected",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_outside_office",
+   "fieldtype": "Column Break"
+  },
+  {
+   "depends_on": "employee_checkin",
+   "fieldname": "approvers",
+   "fieldtype": "Table",
+   "label": "Supervisors",
+   "no_copy": 1,
+   "options": "Leave Application Approver",
+   "read_only": 1
   }
  ],
  "icon": "calendar-plus",
  "is_submittable": 1,
  "links": [],
- "modified": "2026-10-05 15:00:00.000000",
+ "modified": "2026-12-01 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Attendance Request",

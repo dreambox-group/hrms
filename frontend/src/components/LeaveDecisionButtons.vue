@@ -31,34 +31,43 @@
 import { computed, inject } from "vue"
 import { FeatherIcon, toast } from "frappe-ui"
 
-import { cutiPenggantiDecision, homeData, leaveDecision } from "@/data/home"
+import { cutiPenggantiDecision, homeData, leaveDecision, outsideOfficeDecision } from "@/data/home"
 import { myLeaves, teamLeaves } from "@/data/leaves"
 
 const __ = inject("$translate")
-// a leave request, or a Cuti Pengganti request (a day worked, for a day off)
+// a leave request, a Cuti Pengganti request (a day worked, for a day off), or a check-in outside the
+// office (an Attendance Request Drea HR made from it)
 const props = defineProps({
 	leaveApplication: { type: String, default: "" },
 	cutiPengganti: { type: String, default: "" },
+	attendanceRequest: { type: String, default: "" },
 	fullWidth: { type: Boolean, default: false },
 })
 const emit = defineEmits(["decided"])
-const resource = computed(() => (props.cutiPengganti ? cutiPenggantiDecision : leaveDecision))
+const resource = computed(() =>
+	props.attendanceRequest ? outsideOfficeDecision : props.cutiPengganti ? cutiPenggantiDecision : leaveDecision
+)
+
+function doneText(status) {
+	if (status === "Open") return __("Your decision was saved. The request is still waiting for other approvers.")
+	if (props.attendanceRequest)
+		return status === "Approved"
+			? __("Accepted: the day counts as present.")
+			: __("Declined: the day counts as late.")
+	if (props.cutiPengganti) return __("The overtime submission is now {0}.", [__(status)])
+	return __("The leave request is now {0}.", [__(status)])
+}
 
 function decide(decision) {
 	resource.value.submit(
-		props.cutiPengganti
-			? { name: props.cutiPengganti, decision }
+		props.attendanceRequest || props.cutiPengganti
+			? { name: props.attendanceRequest || props.cutiPengganti, decision }
 			: { leave_application: props.leaveApplication, decision },
 		{
 			onSuccess(status) {
 				toast({
 					title: __("Done"),
-					text:
-						status === "Open"
-							? __("Your decision was saved. The request is still waiting for other approvers.")
-							: props.cutiPengganti
-								? __("The overtime submission is now {0}.", [__(status)])
-								: __("The leave request is now {0}.", [__(status)]),
+					text: doneText(status),
 					icon: "check-circle",
 					position: "bottom-center",
 					iconClasses: "text-green-500",

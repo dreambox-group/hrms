@@ -88,7 +88,8 @@ function openItem(item) {
 		markNotificationAsRead.submit({ name: item.name })
 	}
 	const route = notificationRoute(item)
-	if (route) router.push(route)
+	// some documents have no page in the app (e.g. Attendance Request, Shift Request: HR's, in the desk)
+	if (route && router.hasRoute(route.name)) router.push(route)
 }
 
 async function load(start) {

@@ -492,6 +492,14 @@ def decide_cuti_pengganti(name: str, decision: str) -> str:
 	return record_decision(frappe.get_doc("Compensatory Leave Request", name), decision)
 
 
+# A check-in outside the office: the supervisor accepts (Approved) or declines (Rejected), that day
+@frappe.whitelist(methods=["POST"])
+def decide_outside_office(name: str, decision: str) -> str:
+	from hrms.hr.doctype.attendance_request.outside_office import decide
+
+	return decide(name, decision)
+
+
 # Changing or cancelling an approved leave: the employee asks after talking to HR; HR decides
 @frappe.whitelist(methods=["POST"])
 def request_leave_change(
