@@ -9,6 +9,9 @@ from frappe.utils import add_days, add_months, get_year_ending, get_year_start, 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.hr.doctype.employee_checkin.test_employee_checkin import make_checkin
+from hrms.hr.doctype.holiday_list_assignment.test_holiday_list_assignment import (
+	create_holiday_list_assignment,
+)
 from hrms.hr.doctype.shift_type.test_shift_type import setup_shift_type
 from hrms.hr.penalties import get_pay_period, get_penalties
 from hrms.tests.utils import HRMSTestSuite
@@ -46,6 +49,9 @@ class TestPenalties(HRMSTestSuite):
 			"pen.staff@example.com", COMPANY, holiday_list=HOLIDAY_LIST, default_shift=shift.name
 		)
 		frappe.db.set_value("Employee", self.employee, "date_of_joining", add_months(self.month, -6))
+		# holidays come from Holiday List Assignments; without one of their own the employee falls back to
+		# the company's list, whose Sundays made the counts depend on which weekdays the month starts on
+		create_holiday_list_assignment("Employee", self.employee, HOLIDAY_LIST, COMPANY)
 		for doctype in ("Employee Checkin", "Leave Application", "Leave Ledger Entry", "Attendance"):
 			frappe.db.delete(doctype, {"employee": self.employee})
 
