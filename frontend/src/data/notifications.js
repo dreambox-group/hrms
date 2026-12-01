@@ -39,6 +39,8 @@ export const arePushNotificationsEnabled = createResource({
 // the page a notification points to, e.g. Leave Application → LeaveApplicationDetailView
 export function notificationRoute(item) {
 	if (!item.reference_document_type || !item.reference_document_name) return null
+	// a check-in outside the office: supervisors decide on Home, and the employee sees it there
+	if (item.reference_document_type === "Attendance Request") return { name: "Home" }
 	return {
 		name: `${item.reference_document_type.replace(/\s+/g, "")}DetailView`,
 		params: { id: item.reference_document_name },

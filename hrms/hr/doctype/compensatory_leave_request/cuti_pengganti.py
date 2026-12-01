@@ -17,7 +17,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, add_months, add_years, cint, date_diff, flt, format_date, getdate, today
 
-from hrms.hr.supervisors import get_supervisors
+from hrms.hr.supervisors import get_supervisors, get_waiting_for
 from hrms.hr.utils import create_additional_leave_ledger_entry
 
 HR_ROLES = ("HR Manager", "HR User", "System Manager")
@@ -80,7 +80,7 @@ def validate_request(doc) -> None:
 		return
 
 	# only the approvers' decisions (or HR in the desk) set the status
-	if not doc.flags.cuti_pengganti_decision and not is_hr():
+	if not doc.flags.supervisor_decision and not is_hr():
 		doc.status = "Open"
 	set_approvers(doc)
 
@@ -124,6 +124,8 @@ def get_outcome(doc) -> str | None:
 
 
 def record_decision(doc, decision: str) -> str:
+	"""The session user's decision as one of the request's supervisors; submits it once decided.
+	For any request with a status (Open/Approved/Rejected) and an approvers table."""
 	if doc.docstatus != 0 or doc.status != "Open":
 		frappe.throw(_("This request is already {0}.").format(_(doc.status)), exc=CutiPenggantiError)
 
@@ -140,7 +142,8 @@ def record_decision(doc, decision: str) -> str:
 	):
 		frappe.throw(_("Another supervisor has already decided on this request."), exc=CutiPenggantiError)
 
-	if decision == "Approved" and doc.expires_on and getdate(doc.expires_on) < getdate(today()):
+	# Cuti Pengganti only (record_decision also serves outside-office Attendance Requests)
+	if decision == "Approved" and doc.get("expires_on") and getdate(doc.expires_on) < getdate(today()):
 		frappe.throw(
 			_("The days for {0} expired on {1}, so they can't be approved any more.").format(
 				format_date(doc.work_from_date), format_date(doc.expires_on)
@@ -156,7 +159,7 @@ def record_decision(doc, decision: str) -> str:
 
 	if outcome := get_outcome(doc):
 		doc.status = outcome
-		doc.flags.cuti_pengganti_decision = True
+		doc.flags.supervisor_decision = True
 		# checked against the supervisors above, who may not have submit rights themselves
 		doc.flags.ignore_permissions = True
 		doc.submit()
@@ -166,7 +169,7 @@ def record_decision(doc, decision: str) -> str:
 def before_submit(doc) -> None:
 	if doc.status not in ("Approved", "Rejected"):
 		frappe.throw(_("Approve or reject the request before submitting it."), exc=CutiPenggantiError)
-	if not doc.flags.cuti_pengganti_decision and not is_hr():
+	if not doc.flags.supervisor_decision and not is_hr():
 		frappe.throw(_("Only the employee's supervisors or HR can decide on this request."), frappe.PermissionError)
 	if doc.status == "Approved" and doc.expires_on and getdate(doc.expires_on) < getdate(today()):
 		frappe.throw(
@@ -439,31 +442,9 @@ def get_requests_waiting_for(user: str) -> list[dict]:
 	leave_type = get_leave_type()
 	if not leave_type:
 		return []
-	rows = frappe.get_all(
-		"Leave Application Approver",
-		filters={"parenttype": "Compensatory Leave Request", "approver": user, "decision": "Pending"},
-		fields=["parent", "approval_level"],
-	)
-	if not rows:
+	waiting = get_waiting_for(user, "Compensatory Leave Request")
+	if not waiting:
 		return []
-	parents = list({row.parent for row in rows})
-	decided_by_regular = set(
-		frappe.get_all(
-			"Leave Application Approver",
-			filters={
-				"parenttype": "Compensatory Leave Request",
-				"parent": ("in", parents),
-				"approval_level": ("!=", "Required"),
-				"decision": ("!=", "Pending"),
-			},
-			pluck="parent",
-		)
-	)
-	waiting = {
-		row.parent
-		for row in rows
-		if row.approval_level == "Required" or row.parent not in decided_by_regular
-	}
 	requests = frappe.get_all(
 		"Compensatory Leave Request",
 		filters={"name": ("in", list(waiting) or [""]), "docstatus": 0, "status": "Open"},

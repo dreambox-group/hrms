@@ -10,6 +10,7 @@ from frappe.utils import add_days, date_diff, format_date, get_link_to_form, get
 from erpnext.setup.doctype.employee.employee import is_holiday
 
 import hrms
+from hrms.hr.doctype.attendance_request import outside_office
 from hrms.hr.utils import validate_active_employee, validate_dates
 
 
@@ -24,7 +25,14 @@ class AttendanceRequest(Document):
 		self.validate_shifts()
 		self.validate_half_day()
 		self.validate_request_overlap()
-		self.validate_no_attendance_to_create()
+		if self.is_outside_office():
+			# made from a check-in outside the office; the employee's supervisors decide (Drea)
+			outside_office.validate_request(self)
+		else:
+			self.validate_no_attendance_to_create()
+
+	def is_outside_office(self) -> bool:
+		return outside_office.is_outside_office_request(self)
 
 	def validate_half_day(self):
 		if self.half_day:
@@ -116,8 +124,18 @@ class AttendanceRequest(Document):
 
 		frappe.throw(msg, title=_("Overlapping Attendance Request"), exc=OverlappingAttendanceRequestError)
 
+	def before_submit(self):
+		if self.is_outside_office():
+			outside_office.before_submit(self)
+
 	def on_submit(self):
+		if self.is_outside_office():
+			return outside_office.on_submit(self)
 		self.create_attendance_records()
+
+	def on_trash(self):
+		if self.is_outside_office():
+			outside_office.on_trash(self)
 
 	def on_cancel(self):
 		attendance_list = frappe.get_all(

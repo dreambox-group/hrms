@@ -46,6 +46,34 @@ def get_supervisor_users(employee: str) -> set[str]:
 		return set()
 
 
+def get_waiting_for(user: str, doctype: str) -> set[str]:
+	"""Requests of the doctype (with an approvers table) where the user's decision is still pending.
+	Regular supervisors decide as one group: once one has decided, the others aren't waited for.
+	The caller keeps only the requests that are still open."""
+	rows = frappe.get_all(
+		"Leave Application Approver",
+		filters={"parenttype": doctype, "approver": user, "decision": "Pending"},
+		fields=["parent", "approval_level"],
+	)
+	if not rows:
+		return set()
+	decided_by_regular = set(
+		frappe.get_all(
+			"Leave Application Approver",
+			filters={
+				"parenttype": doctype,
+				"parent": ("in", list({row.parent for row in rows})),
+				"approval_level": ("!=", "Required"),
+				"decision": ("!=", "Pending"),
+			},
+			pluck="parent",
+		)
+	)
+	return {
+		row.parent for row in rows if row.approval_level == "Required" or row.parent not in decided_by_regular
+	}
+
+
 # The other way round: a supervisor's team is everyone in the departments whose leave they approve
 def get_supervised_departments(user: str) -> list[str]:
 	return frappe.get_all(

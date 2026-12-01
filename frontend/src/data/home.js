@@ -19,3 +19,9 @@ export const leaveDocumentUpload = createResource({
 export const cutiPenggantiDecision = createResource({
 	url: "hrms.api.employee_app.decide_cuti_pengganti",
 })
+
+// a supervisor's decision on a check-in outside the office, that day: accepted counts as present,
+// declined counts as late
+export const outsideOfficeDecision = createResource({
+	url: "hrms.api.employee_app.decide_outside_office",
+})

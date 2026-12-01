@@ -18,8 +18,8 @@
 				add: [__("Mark one day"), __("One person, one day. For many people use <b>Employee Attendance Tool</b>.")],
 			}),
 		"Attendance Request": list(__("Attendance Requests"),
-			__("Someone asks to count days as Work From Home or On Duty (working elsewhere) without checking in."), {
-				add: [__("A new request"), __("The person, the dates and the reason; approved requests mark attendance.")],
+			__("Days counted as Work From Home or On Duty. Drea HR makes one when someone checks in outside the office on an office day, for their supervisors to decide that day (Status); HR makes the others, for days with no check-in at all."), {
+				add: [__("A new request"), __("For a day with no check-in: the person, the dates and the reason. Submit it to mark the days.")],
 			}),
 		"Shift Assignment": list(__("Shift Assignments"),
 			__("Who works which shift, from when, and at which office. Check-in, lateness and automatic check-in use it."), {
@@ -60,7 +60,7 @@
 				["time", __("Time"), __("When. Before the shift's start plus its grace period = on time.")],
 				["device_id", __("Device"), __("\"Auto check-in\" for Automatic Check-in.")],
 				["office_distance", __("Office range"), __("How far from the office; further than its radius needs a reason.")],
-				["outside_office_reason", __("Reason"), __("Meeting di Luar or Sudah izin Supervisor; supervisors and HR see it the same day.")],
+				["outside_office_reason", __("Reason"), __("Meeting di Luar, Tugas di Luar or WFH, with an optional note. The supervisors decide that day: declined counts as late.")],
 				["selfie", __("Selfie"), __("The photo taken at check-in in Drea One. Deleted after the days set in HR Settings.")],
 			],
 		}),
@@ -89,6 +89,7 @@
 				["from_date", __("Dates"), __("From and To.")],
 				["reason", __("Reason"), __("Work From Home or On Duty.")],
 				["explanation", __("Explanation"), __("Details for the approver. Submit after approval to mark the days.")],
+				["status", __("Status"), __("Check-ins outside the office only: the supervisors' decision. Accepted counts as present, declined as late; not decided that day counts as present.")],
 			],
 		}),
 		"Shift Assignment": form({

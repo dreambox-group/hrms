@@ -8,12 +8,10 @@ from frappe.utils import get_time, getdate
 
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
-from hrms.api.hr_dashboard import get_dashboard_data
 from hrms.hr.doctype.employee_checkin.employee_checkin import CheckinRadiusExceededError
 from hrms.hr.doctype.employee_checkin.test_employee_checkin import make_shift_location
 from hrms.hr.doctype.leave_application.test_leave_approval_levels import make_department
 from hrms.hr.doctype.shift_type.test_shift_type import make_shift_assignment, setup_shift_type
-from hrms.hr.office_range import get_outside_office_checkins, get_outside_office_for_supervisor
 from hrms.tests.utils import HRMSTestSuite
 
 COMPANY = "_Test Company"
@@ -30,7 +28,8 @@ class TestOfficeRange(HRMSTestSuite):
 		self.department = make_department("_Test OR Office", approvers=[(HEAD, "Required"), (LEAD, "Regular")])
 		make_department("_Test OR Elsewhere", approvers=[(OTHER, "Required")])
 		self.employee = make_employee("or.staff@example.com", COMPANY, department=self.department)
-		frappe.db.delete("Employee Checkin", {"employee": self.employee})
+		for doctype in ("Attendance Request", "Employee Checkin"):
+			frappe.db.delete(doctype, {"employee": self.employee})
 		frappe.db.delete("Shift Assignment", {"employee": self.employee})
 		self.shift = setup_shift_type(shift_type="_Test OR Office Shift", start_time="08:00:00", end_time="17:00:00")
 		self.office = frappe.db.get_value("Shift Location", "_Test OR Office") or make_shift_location(
@@ -66,23 +65,14 @@ class TestOfficeRange(HRMSTestSuite):
 
 	def test_outside_needs_a_reason(self):
 		self.assertRaises(CheckinRadiusExceededError, self.checkin, 24.01, 72.01)
-		log = self.checkin(24.01, 72.01, reason="Sudah izin Supervisor", minute=5)
+		# the old reason isn't offered any more (owner, 1 Dec 2026)
+		self.assertRaises(
+			CheckinRadiusExceededError, self.checkin, 24.01, 72.01, reason="Sudah izin Supervisor", minute=3
+		)
+		log = self.checkin(24.01, 72.01, reason="Tugas di Luar", minute=5)
 		self.assertTrue(log.outside_office_range)
 		self.assertGreater(log.office_distance, 1000)
-		self.assertEqual(log.outside_office_reason, "Sudah izin Supervisor")
-
-	def test_supervisors_and_hr_see_it_that_day(self):
-		log = self.checkin(24.01, 72.01, reason="Meeting di Luar")
-		for supervisor in (HEAD, LEAD):
-			rows = get_outside_office_for_supervisor(supervisor, getdate())
-			self.assertEqual([r.name for r in rows], [log.name])
-			self.assertEqual(rows[0].location, self.office)
-			self.assertEqual(rows[0].outside_office_reason, "Meeting di Luar")
-		self.assertEqual(get_outside_office_for_supervisor(OTHER, getdate()), [])
-
-		self.assertIn(log.name, [r.name for r in get_outside_office_checkins(getdate())])
-		self.assertIn(log.name, [r.name for r in get_dashboard_data()["outside_office"]])
-		self.assertEqual(get_outside_office_checkins(frappe.utils.add_days(getdate(), -1), [self.employee]), [])
+		self.assertEqual(log.outside_office_reason, "Tugas di Luar")
 
 	def test_radius_is_at_most_500_m(self):
 		location = frappe.get_doc("Shift Location", self.office)

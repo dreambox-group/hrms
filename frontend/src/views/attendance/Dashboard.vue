@@ -131,15 +131,6 @@
 								{{ __("No shift assigned. Ask HR to set one.") }}
 							</div>
 						</section>
-
-						<section v-if="showAttendanceRequests && !viewing" data-tour="attendance-requests" class="flex flex-col gap-2 rounded-2xl border border-line bg-white p-4 lg:p-6">
-							<router-link :to="{ name: 'AttendanceRequestFormView' }" class="text-sm font-semibold text-brand-600">
-								{{ __("Request attendance") }}
-							</router-link>
-							<router-link :to="{ name: 'ShiftRequestFormView' }" class="text-sm font-semibold text-brand-600">
-								{{ __("Request a shift") }}
-							</router-link>
-						</section>
 					</aside>
 				</div>
 
@@ -158,7 +149,6 @@ import BaseLayout from "@/components/BaseLayout.vue"
 import TeamAttendance from "@/components/TeamAttendance.vue"
 import { getShiftDates, getShiftTiming } from "@/data/attendance"
 import { homeData } from "@/data/home"
-import { showAttendanceRequests } from "@/utils/navigation"
 import { TONE_CLASSES, TONE_DOTS } from "@/utils/status"
 import { latestResource } from "@/composables/latestResource"
 
