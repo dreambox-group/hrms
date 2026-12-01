@@ -33,7 +33,7 @@
 						<div class="flex flex-row items-center gap-2 text-[13px] text-gray-700 lg:text-sm">
 							<span :class="['h-2.5 w-2.5 rounded-full', TONE_DOTS[total.tone]]"></span>{{ total.label }}
 						</div>
-						<div class="text-2xl font-bold leading-none tracking-tight text-ink lg:text-[32px]">{{ total.count }}</div>
+						<div class="text-2xl font-semibold leading-none text-ink lg:text-[32px]">{{ total.count }}</div>
 						<div class="text-xs text-gray-700 lg:text-[13px]">{{ total.note }}</div>
 					</div>
 				</div>
@@ -43,7 +43,7 @@
 						<div class="mb-3 flex flex-row items-center justify-between lg:mb-4">
 							<button
 								type="button"
-								class="flex h-10 w-10 items-center justify-center rounded-xl border border-line text-ink hover:bg-gray-50"
+								class="flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink hover:bg-gray-50"
 								:aria-label="__('Previous month')"
 								@click="changeMonth(-1)"
 							>
@@ -52,7 +52,7 @@
 							<h2 class="text-base font-bold text-ink lg:text-lg">{{ month.format("MMMM YYYY") }}</h2>
 							<button
 								type="button"
-								class="flex h-10 w-10 items-center justify-center rounded-xl border border-line text-ink hover:bg-gray-50"
+								class="flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink hover:bg-gray-50"
 								:aria-label="__('Next month')"
 								@click="changeMonth(1)"
 							>

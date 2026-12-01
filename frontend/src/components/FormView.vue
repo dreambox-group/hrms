@@ -54,7 +54,7 @@
 						}"
 					/>
 				</div>
-				<h2 v-else class="text-2xl font-semibold text-gray-900">
+				<h2 v-else class="text-2xl font-semibold text-ink">
 					{{ __('New {0}', [__(doctype)], props.doctype) }}
 				</h2>
 			</header>

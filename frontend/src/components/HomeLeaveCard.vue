@@ -5,7 +5,7 @@
 		<template v-else>
 		<div v-for="(row, index) in balances" :key="row.type">
 			<div class="flex flex-row items-baseline gap-2">
-				<span :class="['font-bold leading-none tracking-tight text-ink', index ? 'text-2xl' : 'text-[40px]']">
+				<span :class="['font-semibold leading-none text-ink', index ? 'text-2xl' : 'text-[40px]']">
 					{{ row.left }}
 				</span>
 				<span class="text-[15px] text-gray-700">{{ __("of {0} {1} days left", [row.total, row.type]) }}</span>
@@ -18,7 +18,7 @@
 		</template>
 		<button
 			type="button"
-			class="flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-brand-600 text-[15px] font-semibold text-brand-600 hover:bg-brand-50"
+			class="flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#C3C6D4] bg-white text-[15px] font-semibold text-ink hover:bg-gray-100"
 			@click="openLeaveRequest(router, isDesktop)"
 		>
 			<FeatherIcon name="plus" class="h-4 w-4" />

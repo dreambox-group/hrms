@@ -1,23 +1,50 @@
-/* Drea Design System v0.8 on the HR desk (owner, 25 Nov 2026).
- * A light layer over Frappe's own desk theme: one blue for actions, Figtree and Poppins,
- * round buttons (round = you can click it), square-cornered status badges in the six tones.
- * Loaded as a plain file (hooks.app_include_css); raise its ?v= in hooks.py after a change. */
+/* Drea Design System v0.9 on the HR desk (owner, 25 Nov 2026; second pass 1 Dec 2026).
+ *
+ * Goal (owner, 1 Dec 2026): someone who knows Drea Finance sees at a glance that the HR desk is the
+ * same family. Drea Finance's frame is the reference: a white 56 px top bar with the Dreambox mark
+ * and the tool's name, a white menu on the left with the chosen row in light blue, a soft grey page
+ * (#F6F7FB) with white cards that have a thin line and 12 px corners, white input boxes with a grey
+ * line, round buttons (blue for the one main action, white with a grey line for the rest), grey
+ * capital headings over tables, and the near-black dark mode.
+ *
+ * How: the v16 desk paints everything from frappe-ui's tokens (--surface-gray-*, --ink-gray-*,
+ * --outline-gray-*, --bg-color, …). Re-pointing those at the design system's values reaches every
+ * screen without touching Frappe's own files, the same way Drea Finance's vibe-theme.css re-points
+ * Tailwind's greys. Steps the guide has no value for are interpolated along the same hue.
+ *
+ * Loaded as a plain file (hooks.app_include_css); raise its ?v= in hooks.py after a change.
+ * The top bar itself is drawn by public/js/dreambox_brand.js. */
 
 @import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap");
 
-:root {
+/* ==========================================================================
+   Tokens, light
+   ========================================================================== */
+:root,
+[data-theme="light"] {
+	/* the guide's own names */
+	--drea-page: #f6f7fb;
+	--drea-surface: #ffffff;
+	--drea-field: #ffffff;
+	--drea-border: #d0d4e4;
+	--drea-border-control: #c3c6d4;
+	--drea-row-line: #e4e6ef;
+	--drea-hover: #ecedf5;
+	--drea-text: #323338;
+	--drea-text-2: #676879;
+	--drea-text-3: #9699a6;
 	--drea-primary: #0073ea;
 	--drea-primary-hover: #0060b9;
 	--drea-link: #0060b9;
 	--drea-highlight: #f0f7ff;
+	--drea-selected: #cce5ff;
+	--drea-negative: #d83a52;
+	--drea-negative-text: #b63546;
+	--drea-shadow-raised: 0 4px 8px rgba(0, 0, 0, 0.2);
+	--drea-shadow-overlay: 0 6px 20px rgba(0, 0, 0, 0.2);
+	--drea-font-text: "Figtree", Roboto, "Segoe UI", system-ui, sans-serif;
 	--drea-font-title: "Poppins", "Figtree", "Segoe UI", system-ui, sans-serif;
-
-	--font-stack: "Figtree", Roboto, "Segoe UI", system-ui, sans-serif;
-	--btn-primary: var(--drea-primary);
-	--primary: var(--drea-primary);
-	--primary-color: var(--drea-primary);
-	--checkbox-color: var(--drea-primary);
-	--progress-bar-bg: var(--drea-primary);
+	--drea-topbar-height: 56px;
 
 	/* status badges: the six tones (background / words) */
 	--drea-neutral-bg: #ecedf5;
@@ -32,12 +59,152 @@
 	--drea-over-fg: #535463;
 	--drea-problem-bg: #fdeff1;
 	--drea-problem-fg: #8f2a38;
+	/* approval steps (decision C): purple while a record waits for a person */
+	--drea-step-1-bg: #f4f0ff;
+	--drea-step-1-fg: #4b2b9f;
+
+	/* frappe-ui greys → Vibe neutrals.
+	   surface: 1 page · 2 hover/quiet fill · 4 layout line · 5 control line · 10 main text */
+	--surface-gray-1: #f6f7fb;
+	--surface-gray-2: #ecedf5;
+	--surface-gray-3: #e4e6ef;
+	--surface-gray-4: #d0d4e4;
+	--surface-gray-5: #c3c6d4;
+	--surface-gray-6: #9699a6;
+	--surface-gray-7: #7e8091;
+	--surface-gray-8: #676879;
+	--surface-gray-9: #535463;
+	--surface-gray-10: #323338;
+	--surface-sidebar: #ffffff;
+	--surface-alpha-sidebar: #ffffff;
+	--surface-elevation-1: #ffffff;
+	--surface-elevation-2: #ffffff;
+	--surface-elevation-3: #ffffff;
+	/* ink: 4 placeholder · 5 faint · 6 secondary text · 8 main text · 9 headings */
+	--ink-gray-1: #ecedf5;
+	--ink-gray-2: #d0d4e4;
+	--ink-gray-3: #c3c6d4;
+	--ink-gray-4: #9699a6;
+	--ink-gray-5: #737486;
+	--ink-gray-6: #676879;
+	--ink-gray-7: #535463;
+	--ink-gray-8: #323338;
+	--ink-gray-9: #323338;
+	/* outline: 1 row line · 2 layout line · 3 control line */
+	--outline-gray-1: #e4e6ef;
+	--outline-gray-2: #d0d4e4;
+	--outline-gray-3: #c3c6d4;
+	--outline-gray-4: #9699a6;
+	--outline-gray-5: #7e8091;
+	--outline-gray-6: #676879;
+	--outline-gray-7: #535463;
+	--outline-gray-8: #323338;
+	--outline-gray-9: #1f2024;
+	--outline-elevation-1: #d0d4e4;
+	--outline-elevation-2: #d0d4e4;
+
+	/* action blue (Vibe) in the blue scales the desk uses for links, info and selection */
+	--surface-blue-1: #f0f7ff;
+	--surface-blue-2: #e5f1ff;
+	--surface-blue-3: #cce5ff;
+	--surface-blue-4: #aed4fc;
+	--surface-blue-6: #0073ea;
+	--surface-blue-7: #0073ea;
+	--surface-blue-8: #0060b9;
+	--ink-blue-7: #0073ea;
+	--ink-blue-8: #0060b9;
+	--ink-blue-9: #004c94;
+	--outline-blue-3: #aed4fc;
+	--outline-blue-5: #0073ea;
+	--outline-blue-6: #0073ea;
+
+	/* the desk's own semantic names */
+	--font-stack: var(--drea-font-text);
+	--bg-color: var(--drea-page);
+	--fg-color: var(--drea-surface);
+	--card-bg: var(--drea-surface);
+	--modal-bg: var(--drea-surface);
+	--popover-bg: var(--drea-surface);
+	--control-bg: var(--drea-field);
+	--control-bg-on-gray: var(--drea-field);
+	--disabled-control-bg: var(--drea-page);
+	--input-disabled-bg: var(--drea-page);
+	--subtle-fg: var(--drea-hover);
+	--fg-hover-color: var(--drea-hover);
+	--navbar-bg: var(--drea-surface);
+	--sidebar-select-color: var(--drea-selected);
+	--text-color: var(--drea-text);
+	--heading-color: var(--drea-text);
+	--text-neutral: var(--drea-text);
+	--text-muted: var(--drea-text-2);
+	--text-light: #737486;
+	--disabled-text-color: var(--drea-text-3);
+	--border-color: var(--drea-row-line);
+	--dark-border-color: var(--drea-border);
+	--table-border-color: var(--drea-row-line);
+	--btn-group-border-color: var(--drea-border-control);
+	--border-primary: var(--drea-text);
+	--btn-default-bg: var(--drea-surface);
+	--btn-default-hover-bg: var(--drea-hover);
+	--btn-ghost-hover-bg: var(--drea-hover);
+	--btn-primary: var(--drea-primary);
+	--primary: var(--drea-primary);
+	--primary-color: var(--drea-primary);
+	--checkbox-color: var(--drea-primary);
+	--progress-bar-bg: var(--drea-primary);
+	--date-active-bg: var(--drea-primary);
+	--date-active-text: #ffffff;
+	--date-range-bg: var(--drea-highlight);
+	--switch-bg: var(--drea-border-control);
+	--awesomebar-focus-bg: var(--drea-field);
+	--awesomplete-hover-bg: var(--drea-hover);
+	--skeleton-bg: var(--drea-hover);
+	--avatar-frame-bg: var(--drea-primary);
+	--avatar-frame-border: var(--drea-surface);
+	--text-on-blue: #004c94;
+	--text-on-light-blue: #004c94;
+	--alert-bg-info: var(--drea-highlight);
+	--alert-text-info: #003a72;
+
+	/* depth: cards are flat (a line, no shadow); menus raised; dialogs overlay */
+	--card-shadow: none;
+	--btn-shadow: none;
+	--shadow-xs: none;
+	--shadow-sm: var(--drea-shadow-raised);
+	--shadow-md: var(--drea-shadow-raised);
+	--shadow-lg: var(--drea-shadow-overlay);
+	--shadow-xl: var(--drea-shadow-overlay);
+	--modal-shadow: var(--drea-shadow-overlay);
+	--focus-outline-default: 2px solid rgba(0, 115, 234, 0.5);
+	--focus-outline-blue: 2px solid rgba(0, 115, 234, 0.5);
+	--checkbox-focus-shadow: 0 0 0 2px rgba(0, 115, 234, 0.5);
 }
 
+/* ==========================================================================
+   Tokens, dark: the new Dreambox website's near-black (decision A)
+   page #0A0A0A · cards #141414 · fields #1C1C1C · lines #262626 / #3A3A3A · hover #232323
+   text #EDEDED / #A1A1A1 / #6B6B6B
+   ========================================================================== */
 [data-theme="dark"] {
+	--drea-page: #0a0a0a;
+	--drea-surface: #141414;
+	--drea-field: #1c1c1c;
+	--drea-border: #262626;
+	--drea-border-control: #3a3a3a;
+	--drea-row-line: #1f1f1f;
+	--drea-hover: #232323;
+	--drea-text: #ededed;
+	--drea-text-2: #a1a1a1;
+	--drea-text-3: #6b6b6b;
 	--drea-primary-hover: #4096f0;
 	--drea-link: #5aa0f5;
 	--drea-highlight: #14243c;
+	--drea-selected: #19325a;
+	--drea-negative: #e2586c;
+	--drea-negative-text: #f0788a;
+	--drea-shadow-raised: 0 4px 8px rgba(0, 0, 0, 0.45);
+	--drea-shadow-overlay: 0 6px 20px rgba(0, 0, 0, 0.5);
+
 	--drea-neutral-bg: #232323;
 	--drea-neutral-fg: #ededed;
 	--drea-waiting-bg: #372d0f;
@@ -50,15 +217,115 @@
 	--drea-over-fg: #b4b4b4;
 	--drea-problem-bg: #3a181e;
 	--drea-problem-fg: #f89ba8;
+	--drea-step-1-bg: #1e1830;
+	--drea-step-1-fg: #cdbeff;
+
+	--surface-base: #141414;
+	--surface-gray-1: #0a0a0a;
+	--surface-gray-2: #232323;
+	--surface-gray-3: #2c2c2c;
+	--surface-gray-4: #3a3a3a;
+	--surface-gray-5: #4a4a4a;
+	--surface-gray-6: #6b6b6b;
+	--surface-gray-7: #8a8a8a;
+	--surface-gray-8: #a1a1a1;
+	--surface-gray-9: #c8c8c8;
+	--surface-gray-10: #ededed;
+	--surface-sidebar: #141414;
+	--surface-alpha-sidebar: #141414;
+	--surface-elevation-1: #141414;
+	--surface-elevation-2: #1c1c1c;
+	--surface-elevation-3: #1c1c1c;
+	--ink-base: #141414;
+	--ink-gray-1: #232323;
+	--ink-gray-2: #3a3a3a;
+	--ink-gray-3: #4a4a4a;
+	--ink-gray-4: #6b6b6b;
+	--ink-gray-5: #8a8a8a;
+	--ink-gray-6: #a1a1a1;
+	--ink-gray-7: #c8c8c8;
+	--ink-gray-8: #ededed;
+	--ink-gray-9: #ededed;
+	--outline-gray-1: #1f1f1f;
+	--outline-gray-2: #262626;
+	--outline-gray-3: #3a3a3a;
+	--outline-gray-4: #4a4a4a;
+	--outline-gray-5: #6b6b6b;
+	--outline-gray-6: #a1a1a1;
+	--outline-gray-7: #c8c8c8;
+	--outline-gray-8: #ededed;
+	--outline-gray-9: #fafafa;
+	--outline-elevation-1: #262626;
+	--outline-elevation-2: #262626;
+
+	--surface-blue-1: #14243c;
+	--surface-blue-2: #172b48;
+	--surface-blue-3: #19325a;
+	--surface-blue-4: #1e4173;
+	--ink-blue-7: #5aa0f5;
+	--ink-blue-8: #5aa0f5;
+	--ink-blue-9: #8cbefa;
+	--outline-blue-3: #1e4173;
+
+	--bg-color: var(--drea-page);
+	--fg-color: var(--drea-surface);
+	--card-bg: var(--drea-surface);
+	--modal-bg: var(--drea-surface);
+	--popover-bg: var(--drea-surface);
+	--control-bg: var(--drea-field);
+	--control-bg-on-gray: var(--drea-field);
+	--disabled-control-bg: var(--drea-page);
+	--input-disabled-bg: var(--drea-page);
+	--subtle-fg: var(--drea-hover);
+	--fg-hover-color: var(--drea-hover);
+	--navbar-bg: var(--drea-surface);
+	--sidebar-select-color: var(--drea-selected);
+	--text-color: var(--drea-text);
+	--heading-color: var(--drea-text);
+	--text-neutral: var(--drea-text);
+	--text-muted: var(--drea-text-2);
+	--text-light: #8a8a8a;
+	--disabled-text-color: var(--drea-text-3);
+	--border-color: var(--drea-row-line);
+	--dark-border-color: var(--drea-border);
+	--table-border-color: var(--drea-row-line);
+	--btn-group-border-color: var(--drea-border-control);
+	--border-primary: var(--drea-text);
+	--btn-default-bg: var(--drea-surface);
+	--btn-default-hover-bg: var(--drea-hover);
+	--btn-ghost-hover-bg: var(--drea-hover);
+	--date-range-bg: var(--drea-highlight);
+	--switch-bg: var(--drea-border-control);
+	--awesomebar-focus-bg: var(--drea-field);
+	--awesomplete-hover-bg: var(--drea-hover);
+	--skeleton-bg: var(--drea-hover);
+	--avatar-frame-border: var(--drea-surface);
+	--text-on-blue: #8cbefa;
+	--text-on-light-blue: #8cbefa;
+	--alert-bg-info: var(--drea-highlight);
+	--alert-text-info: #b4d4fc;
+	--shadow-sm: var(--drea-shadow-raised);
+	--shadow-md: var(--drea-shadow-raised);
+	--shadow-lg: var(--drea-shadow-overlay);
+	--shadow-xl: var(--drea-shadow-overlay);
+	--modal-shadow: var(--drea-shadow-overlay);
 }
 
-/* ---------- type ---------- */
+/* ==========================================================================
+   Type: Figtree for everything you read, Poppins for page and dialog titles
+   ========================================================================== */
 body,
 .frappe-control,
 .form-control,
-.btn {
-	font-family: var(--font-stack);
+.btn,
+.es-button {
+	font-family: var(--drea-font-text);
 }
+body {
+	color: var(--drea-text);
+	-webkit-font-smoothing: antialiased;
+}
+.page-head .es-breadcrumbs__item[aria-current="page"],
 .page-title .title-text,
 .page-head .title-text,
 .modal-title,
@@ -69,41 +336,515 @@ body,
 	font-family: var(--drea-font-title);
 	letter-spacing: -0.01em;
 }
+/* the page's own name (the last crumb) is the page title: Poppins 600, 24/32 */
+.page-head .es-breadcrumbs__item[aria-current="page"] .es-breadcrumbs__label,
+.page-head .title-text {
+	font-weight: 600;
+	font-size: 24px;
+	line-height: 32px;
+	color: var(--drea-text);
+}
+::selection {
+	background: var(--drea-selected);
+}
+:focus-visible {
+	outline: 2px solid rgba(0, 115, 234, 0.5);
+	outline-offset: 1px;
+}
 
-/* ---------- action blue ---------- */
-.btn-primary,
-.btn.btn-primary {
-	background-color: var(--drea-primary) !important;
-	border-color: var(--drea-primary) !important;
-	color: #fff !important;
+/* ==========================================================================
+   The frame: top bar, white menu, grey page
+   ========================================================================== */
+
+/* the top bar (drawn by dreambox_brand.js) */
+.drea-topbar {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	z-index: 1035;
+	height: var(--drea-topbar-height);
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 0 16px;
+	background: var(--drea-surface);
+	border-bottom: 1px solid var(--drea-border);
 }
-.btn-primary:hover,
-.btn-primary:focus,
-.btn.btn-primary:hover {
-	background-color: var(--drea-primary-hover) !important;
-	border-color: var(--drea-primary-hover) !important;
+.drea-topbar__brand {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	color: var(--drea-text) !important;
+	text-decoration: none !important;
+	font: 600 18px/28px var(--drea-font-title);
+	letter-spacing: -0.01em;
+	white-space: nowrap;
 }
-.btn-primary-light {
-	background-color: var(--drea-highlight);
+.drea-topbar__brand img {
+	width: 28px;
+	height: 28px;
+	flex: none;
+}
+.drea-topbar__right {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.drea-topbar__icon {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--drea-text-2);
+	cursor: pointer;
+}
+.drea-topbar__icon:hover {
+	background: var(--drea-hover);
+	color: var(--drea-text);
+}
+.drea-topbar__search {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	width: 260px;
+	height: 36px;
+	padding: 0 12px;
+	border: 1px solid var(--drea-border-control);
+	border-radius: 8px;
+	background: var(--drea-field);
+	color: var(--drea-text-3);
+	font: 400 14px/20px var(--drea-font-text);
+	text-align: left;
+	cursor: pointer;
+	transition: border-color 0.1s;
+}
+.drea-topbar__search span {
+	flex: 1;
+}
+.drea-topbar__search .icon {
+	margin: 0;
+}
+.drea-topbar__search:hover {
+	border-color: var(--drea-text);
+}
+.drea-topbar__search kbd {
+	margin-left: auto;
+	padding: 0 6px;
+	border: 1px solid var(--drea-border);
+	border-radius: 4px;
+	background: var(--drea-page);
+	color: var(--drea-text-2);
+	font: 500 11px/18px var(--drea-font-text);
+	box-shadow: none;
+}
+.drea-topbar svg {
+	width: 16px;
+	height: 16px;
+	flex: none;
+}
+.drea-topbar__icon svg {
+	width: 20px;
+	height: 20px;
+}
+.drea-topbar__user {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 2px 10px 2px 2px;
+	border: 0;
+	border-radius: 999px;
+	background: transparent;
+	color: var(--drea-text);
+	cursor: pointer;
+	text-align: left;
+}
+.drea-topbar__user:hover {
+	background: var(--drea-hover);
+}
+.drea-topbar__avatar {
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	display: inline-grid;
+	place-items: center;
+	overflow: hidden;
+	background: var(--drea-primary);
+	color: #fff;
+	font: 600 13px/1 var(--drea-font-text);
+	flex: none;
+}
+.drea-topbar__avatar img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+.drea-topbar__who {
+	display: grid;
+	line-height: 1.15;
+}
+.drea-topbar__who b {
+	font-size: 14px;
+	font-weight: 500;
+}
+.drea-topbar__who small {
+	font-size: 12px;
+	color: var(--drea-text-2);
+}
+.drea-topbar__bell {
+	position: relative;
+}
+.drea-topbar__bell .drea-dot {
+	position: absolute;
+	top: 6px;
+	right: 7px;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--drea-negative);
+	border: 2px solid var(--drea-surface);
+	display: none;
+}
+.drea-topbar__bell.has-unread .drea-dot {
+	display: block;
+}
+
+/* everything under the bar is 56 px shorter and starts 56 px lower */
+body.drea-has-topbar > .dock,
+body.drea-has-topbar > .body-sidebar-container,
+body.drea-has-topbar > .main-section {
+	margin-top: var(--drea-topbar-height);
+}
+body.drea-has-topbar .main-section,
+body.drea-has-topbar .dock,
+body.drea-has-topbar .body-sidebar,
+body.drea-has-topbar .body-sidebar-container {
+	height: calc(100vh - var(--drea-topbar-height));
+	height: calc(100dvh - var(--drea-topbar-height));
+}
+body.drea-has-topbar .sidebar-panel {
+	height: calc(100vh - var(--drea-topbar-height));
+	height: calc(100dvh - var(--drea-topbar-height));
+	min-height: 0;
+}
+/* the mark now lives in the bar, not above the module icons */
+body.drea-has-topbar .dock-logo {
+	display: none;
+}
+/* the person now lives in the bar (its menu still opens from the original button) */
+body.drea-has-topbar .dock-user {
+	visibility: hidden;
+	pointer-events: none;
+}
+/* search lives in the bar too */
+body.drea-has-topbar .body-sidebar .navbar-modal-search-mobile {
+	display: none;
+}
+
+/* the page's own search button would repeat the bar's */
+body.drea-has-topbar .page-head .navbar-modal-search-mobile {
+	display: none !important;
+}
+
+/* phones: the page head keeps its own menu button, so the bar shows only the brand and icons */
+@media (max-width: 767px) {
+	.drea-topbar__search {
+		width: 36px;
+		padding: 0;
+		justify-content: center;
+		border-color: transparent;
+		background: transparent;
+	}
+	.drea-topbar__search span,
+	.drea-topbar__search kbd,
+	.drea-topbar__who {
+		display: none;
+	}
+	.drea-topbar__user {
+		padding: 2px;
+	}
+	body.drea-has-topbar .dock,
+	body.drea-has-topbar .body-sidebar {
+		top: var(--drea-topbar-height) !important;
+	}
+}
+
+/* the module icons: white like the menu, one line between them and the page */
+.dock {
+	background: var(--drea-surface);
+	border-right: 1px solid var(--drea-border);
+}
+.dock-item:hover {
+	background: var(--drea-hover);
+}
+.dock-item.active {
+	background: var(--drea-selected) !important;
+	color: var(--drea-text);
+}
+
+/* the menu: white, a line on its right, the chosen row in light blue */
+.body-sidebar {
+	background: var(--drea-surface);
+	border-right: 1px solid var(--drea-border);
+}
+.body-sidebar .standard-sidebar-item {
+	border-radius: 4px;
+	color: var(--drea-text);
+}
+.body-sidebar .standard-sidebar-item:hover {
+	background: var(--drea-hover);
+}
+.body-sidebar .standard-sidebar-item.active-sidebar,
+.body-sidebar .standard-sidebar-item.selected {
+	background: var(--drea-selected) !important;
+	box-shadow: none !important;
+	color: var(--drea-text);
+}
+.body-sidebar .standard-sidebar-item.active-sidebar .sidebar-item-label {
+	font-weight: 500;
+	color: var(--drea-text);
+}
+.body-sidebar .sidebar-item-label {
+	font-weight: 400;
+}
+/* the module name over its menu reads like Drea Finance's section heading */
+.body-sidebar .sidebar-header .header-title {
+	font: 600 15px/20px var(--drea-font-title);
+	letter-spacing: -0.01em;
+}
+.body-sidebar .section-title,
+.body-sidebar .sidebar-section-title {
+	font-size: 12px;
+	font-weight: 600;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+	color: var(--drea-text-2);
+}
+
+/* the page: soft grey, with the title on it (no white band) */
+.page-container,
+.main-section,
+#body {
+	background: var(--drea-page);
+}
+.page-head {
+	background: var(--drea-page);
+	border-bottom: 0;
+}
+.page-body {
+	padding-bottom: 32px;
+}
+
+/* ==========================================================================
+   Cards: white, a thin line, 12 px corners, no shadow
+   ========================================================================== */
+/* a list, a report and a form each sit in one card */
+.frappe-list,
+.layout-main-section .form-layout,
+.layout-main-section .report-wrapper,
+.page-form.list-page-form ~ .frappe-list {
+	background: var(--drea-surface);
+	border: 1px solid var(--drea-border);
+	border-radius: 12px;
+}
+.frappe-list {
+	overflow: hidden;
+}
+/* the filter strip sits on the page, above the list card */
+.page-form {
+	background: transparent;
+	border-bottom: 0;
+}
+.form-layout > .form-page,
+.form-tabs-list {
+	background: transparent;
+}
+.form-tabs-list {
+	border-bottom: 1px solid var(--drea-border);
+	padding-left: 8px;
+}
+.form-tabs-list .nav-link.active {
 	color: var(--drea-link);
+	border-bottom-color: var(--drea-primary);
 }
-.frappe-control a:not(.btn),
-.form-link-title,
-.indicator-pill a,
-.ql-editor a {
-	color: var(--drea-link);
+.widget,
+.card,
+.frappe-card,
+.number-card,
+.dashboard-section .widget-group .widget,
+.form-dashboard-section,
+.timeline-content.frappe-card,
+.comment-box {
+	background: var(--drea-surface);
+	border: 1px solid var(--drea-border);
+	border-radius: 12px;
+	box-shadow: none;
+}
+.widget:hover {
+	box-shadow: none;
+	border-color: var(--drea-border-control);
+}
+.dropdown-menu,
+.awesomplete > ul,
+.es-dropdown__content,
+.popover {
+	border: 1px solid var(--drea-border);
+	border-radius: 12px;
+	box-shadow: var(--drea-shadow-overlay);
+}
+.dropdown-item {
+	border-radius: 4px;
+}
+.modal-content {
+	border-radius: 20px;
+	border: 1px solid var(--drea-border);
+	box-shadow: var(--drea-shadow-overlay);
+}
+
+/* ==========================================================================
+   Tables: grey capital headings, light row lines
+   ========================================================================== */
+.list-row-head {
+	background: var(--drea-page) !important;
+	border-radius: 0 !important;
+	border-bottom: 1px solid var(--drea-border);
+	color: var(--drea-text-2);
+	font-size: 12px;
+	line-height: 16px;
+	font-weight: 500;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+.list-row-head .list-count {
+	text-transform: none;
+	letter-spacing: 0;
+}
+.list-row-head .level-right {
+	background: var(--drea-page) !important;
+}
+.list-row .level-right {
+	background: transparent !important;
+}
+.list-row-container {
+	border-bottom: 1px solid var(--drea-row-line);
+}
+.list-row:hover,
+.list-row-container:hover .list-row {
+	background: var(--drea-page);
+}
+.list-row .list-subject a,
+.list-row .list-subject .bold {
+	color: var(--drea-text);
+	font-weight: 500;
+}
+.list-paging-area {
+	border-top: 1px solid var(--drea-row-line);
+	background: var(--drea-surface);
+}
+.dt-header .dt-cell,
+.datatable .dt-header .dt-cell__content,
+.report-wrapper .dt-header .dt-cell__content {
+	background: var(--drea-page);
+	color: var(--drea-text-2);
+	font-size: 12px;
+	font-weight: 500;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+.form-grid {
+	border-radius: 12px;
+	border-color: var(--drea-border);
+}
+.form-grid .grid-heading-row {
+	background: var(--drea-page);
+	color: var(--drea-text-2);
+	font-size: 12px;
+	text-transform: uppercase;
+	letter-spacing: 0.05em;
+}
+
+/* ==========================================================================
+   Input boxes: white, a grey line, 8 px corners; blue line when focused
+   ========================================================================== */
+.form-control,
+.frappe-control .form-control,
+.page-form .form-control,
+.input-with-feedback,
+select.form-control,
+textarea.form-control,
+.ql-container,
+.es-input,
+.control-input-wrapper .like-disabled-input:not(.for-description) {
+	background-color: var(--drea-field);
+	border: 1px solid var(--drea-border-control);
+	border-radius: 8px;
+	color: var(--drea-text);
+	box-shadow: none;
+	transition: border-color 0.1s;
+}
+.form-control:hover:not(:disabled):not([readonly]),
+.page-form .form-control:hover {
+	border-color: var(--drea-text);
+}
+.form-control:focus,
+.form-control:focus-visible,
+.page-form .form-control:focus {
+	background-color: var(--drea-field);
+	border-color: var(--drea-primary);
+	box-shadow: 0 0 0 1px var(--drea-primary);
+	outline: none;
+}
+.form-control::placeholder {
+	color: var(--drea-text-3);
+}
+.form-control:disabled,
+.form-control[readonly],
+.like-disabled-input {
+	background-color: var(--drea-page);
+	border-color: var(--drea-border);
+	color: var(--drea-text-2);
+}
+/* an input with a button stuck to it (list filters: ID ≈) keeps one outline */
+.input-group > .form-control {
+	border-right: 0;
+}
+.input-group .input-group-btn .btn,
+.input-group-append .btn {
+	background: var(--drea-field);
+	border: 1px solid var(--drea-border-control);
+	border-left: 0;
+	border-radius: 0 8px 8px 0 !important;
+}
+.frappe-control .control-label,
+.form-group .control-label {
+	color: var(--drea-text);
+	font-weight: 500;
+}
+.help-box,
+.frappe-control .help-box {
+	color: var(--drea-text-2);
+}
+input[type="checkbox"] {
+	border-color: var(--drea-border-control);
+	border-radius: 4px;
 }
 input[type="checkbox"]:checked {
 	background-color: var(--drea-primary);
 	border-color: var(--drea-primary);
 }
-.form-control:focus,
-.btn:focus-visible {
-	box-shadow: 0 0 0 2px color-mix(in srgb, var(--drea-primary) 45%, transparent);
-}
 
-/* ---------- shape: round = clickable ---------- */
-.btn:not(.btn-group > .btn):not(.btn-link):not(.dropdown-item) {
+/* ==========================================================================
+   Buttons: round; blue for the main action, white with a grey line for the rest
+   ========================================================================== */
+.btn:not(.btn-group > .btn):not(.btn-link):not(.dropdown-item):not(.btn-reset),
+.es-button,
+.es-button[data-size] {
 	border-radius: 999px;
 }
 .btn-group {
@@ -117,11 +858,112 @@ input[type="checkbox"]:checked {
 	border-top-right-radius: 999px;
 	border-bottom-right-radius: 999px;
 }
-.modal-content {
-	border-radius: 20px;
+
+/* main action */
+.btn-primary,
+.btn.btn-primary {
+	background-color: var(--drea-primary) !important;
+	border-color: var(--drea-primary) !important;
+	color: #fff !important;
+}
+.btn-primary:hover,
+.btn-primary:focus,
+.btn.btn-primary:hover {
+	background-color: var(--drea-primary-hover) !important;
+	border-color: var(--drea-primary-hover) !important;
+}
+.es-button:not([data-theme="red"]) {
+	--bt-solid-bg: var(--drea-primary);
+	--bt-solid-bg-hover: var(--drea-primary-hover);
+	--bt-solid-bg-active: var(--drea-primary-hover);
+	--bt-solid-fg: #fff;
 }
 
-/* ---------- status badges: square corners, six tones ---------- */
+/* quiet buttons: white, grey line, dark words */
+.btn-default,
+.btn-secondary,
+.btn.btn-default {
+	background-color: var(--drea-surface);
+	border: 1px solid var(--drea-border-control);
+	color: var(--drea-text);
+	box-shadow: none;
+}
+.btn-default:hover,
+.btn-secondary:hover,
+.btn-default:focus {
+	background-color: var(--drea-hover);
+	border-color: var(--drea-border-control);
+	color: var(--drea-text);
+}
+.es-button:not([data-variant="solid"]):not([data-variant="ghost"]):not(.dock-item) {
+	--bt-subtle-bg: var(--drea-surface);
+	--bt-subtle-bg-hover: var(--drea-hover);
+	--bt-subtle-bg-active: var(--drea-hover);
+	--bt-subtle-fg: var(--drea-text);
+	--bt-outline-border: var(--drea-border-control);
+	box-shadow: inset 0 0 0 1px var(--drea-border-control);
+}
+.es-button:not([data-variant="solid"]):not([data-variant="ghost"]):not(.dock-item):not(
+		[data-theme="red"]
+	) {
+	background-color: var(--drea-surface);
+	color: var(--drea-text);
+}
+.es-button:not([data-variant="solid"]):not([data-variant="ghost"]):not(.dock-item):hover {
+	background-color: var(--drea-hover);
+}
+/* danger: red line and red words */
+.btn-danger,
+.es-button[data-theme="red"]:not([data-variant="solid"]) {
+	background-color: var(--drea-surface) !important;
+	border: 1px solid color-mix(in srgb, var(--drea-negative) 55%, transparent) !important;
+	color: var(--drea-negative-text) !important;
+}
+.btn-danger:hover,
+.es-button[data-theme="red"]:not([data-variant="solid"]):hover {
+	background-color: var(--drea-problem-bg) !important;
+}
+.btn-primary-light {
+	background-color: var(--drea-highlight);
+	color: var(--drea-link);
+}
+/* the press: 90 ms, a little give, nothing bounces */
+.btn,
+.es-button {
+	transition: background-color 0.1s, border-color 0.1s, transform 90ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.btn:active:not(:disabled),
+.es-button:active:not(:disabled) {
+	transform: scale(0.98);
+}
+
+/* links and blue words */
+.frappe-control a:not(.btn),
+.form-link-title,
+.indicator-pill a,
+.ql-editor a,
+a.text-primary,
+.text-primary {
+	color: var(--drea-link) !important;
+}
+
+/* avatars: initials on blue */
+.avatar-frame.standard-image,
+.avatar .standard-image {
+	background-color: var(--drea-primary) !important;
+	color: #fff !important;
+}
+
+/* ---------- HR Dashboard: the chosen filter is blue ---------- */
+.hr-dashboard .hrd-tab.active {
+	background: var(--drea-primary);
+	border-color: var(--drea-primary);
+	color: #fff;
+}
+
+/* ==========================================================================
+   Status badges: square corners, the six tones
+   ========================================================================== */
 .indicator-pill,
 .indicator-pill-right {
 	border-radius: 4px;
@@ -162,32 +1004,18 @@ input[type="checkbox"]:checked {
 	background: var(--drea-problem-bg);
 	color: var(--drea-problem-fg);
 }
+.indicator-pill.purple,
+.indicator-pill-right.purple {
+	background: var(--drea-step-1-bg);
+	color: var(--drea-step-1-fg);
+}
 /* the pill's own dot repeats the colour; the word carries the meaning */
 .indicator-pill::before,
 .indicator-pill-right::before {
 	background: currentColor;
 }
 
-/* ---------- Espresso buttons (the v16 desk's own buttons) ---------- */
-.es-button:not([data-theme="red"]) {
-	--bt-solid-bg: var(--drea-primary);
-	--bt-solid-bg-hover: var(--drea-primary-hover);
-	--bt-solid-bg-active: var(--drea-primary-hover);
-	--bt-solid-fg: #fff;
-}
-.es-button,
-.es-button[data-size] {
-	border-radius: 999px;
-}
-
-/* ---------- HR Dashboard: the chosen filter is blue ---------- */
-.hr-dashboard .hrd-tab.active {
-	background: var(--drea-primary);
-	border-color: var(--drea-primary);
-	color: #fff;
-}
-
-/* ---------- Espresso badges (v16 list and form status) ---------- */
+/* Espresso badges (v16 list and form status) */
 .es-badge {
 	border-radius: 4px;
 	--c-fill: var(--drea-neutral-bg);
@@ -216,4 +1044,20 @@ input[type="checkbox"]:checked {
 .es-badge[data-theme="darkgrey"] {
 	--c-fill: var(--drea-over-bg);
 	--c-fg: var(--drea-over-fg);
+}
+.es-badge[data-theme="violet"],
+.es-badge[data-theme="purple"] {
+	--c-fill: var(--drea-step-1-bg);
+	--c-fg: var(--drea-step-1-fg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.btn,
+	.es-button {
+		transition: none;
+	}
+	.btn:active,
+	.es-button:active {
+		transform: none;
+	}
 }

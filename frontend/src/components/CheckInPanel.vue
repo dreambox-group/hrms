@@ -24,7 +24,7 @@
 				>
 					<FeatherIcon name="check" class="h-5 w-5" />
 				</span>
-				<h2 class="text-[21px] font-bold tracking-tight text-ink lg:text-[26px]">{{ today.title }}</h2>
+				<h2 class="font-title text-xl font-semibold text-ink lg:text-2xl">{{ today.title }}</h2>
 			</div>
 			<p v-if="today.sub" class="text-sm leading-relaxed text-gray-700 lg:text-[15px]">{{ today.sub }}</p>
 			<router-link
@@ -189,7 +189,7 @@
 						rows="2"
 						maxlength="280"
 						:placeholder="__('e.g. which client, or where')"
-						class="rounded-xl border border-[#C3C6D4] bg-white px-3.5 py-2.5 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
+						class="rounded border border-[#C3C6D4] bg-white px-3.5 py-2.5 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
 					></textarea>
 				</div>
 			</div>

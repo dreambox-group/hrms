@@ -62,7 +62,7 @@
 			<button
 				v-else
 				type="button"
-				class="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-line px-4 text-[15px] font-semibold text-ink hover:bg-gray-50"
+				class="flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-line px-4 text-[15px] font-semibold text-ink hover:bg-gray-50"
 				@click="changeFormOpen = true"
 			>
 				<FeatherIcon name="edit-2" class="h-4 w-4" />

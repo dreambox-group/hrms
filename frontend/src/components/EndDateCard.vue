@@ -3,7 +3,7 @@
 	<div class="flex flex-col gap-2">
 		<template v-if="details.contract_end_date">
 			<span class="text-sm text-gray-700">{{ __("Contract ends on") }}</span>
-			<span class="text-[26px] font-bold leading-tight tracking-tight text-ink">
+			<span class="text-[26px] font-semibold leading-tight text-ink">
 				{{ dayjs(details.contract_end_date).format("ddd D MMM YYYY") }}
 			</span>
 			<span

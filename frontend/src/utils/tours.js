@@ -14,7 +14,7 @@ const find = (key) => [...document.querySelectorAll(`[data-tour="${key}"]`)].fin
 const STEPS = (__) => ({
 	Home: [
 		[null, __("Welcome to Drea One"), __("Your HR in one place: check in, ask for leave, see your schedule and your salary. This tour shows the Home screen.")],
-		["nav", __("Sections"), __("Attendance, Leaves, Employee Schedule and Salary. On a phone they are at the bottom.")],
+		["nav", __("Sections"), __("Attendance, Leaves, Employee Schedule and Salary, in the menu on the left. On a phone they are at the bottom.")],
 		["tabs", __("Sections"), __("Attendance, Leaves, Employee Schedule and Salary.")],
 		["checkin", __("Check in"), __("Check in when you start work and out when you finish. The app asks for your location and a selfie. Away from the office? Pick a reason; your supervisor sees it.")],
 		["todo", __("To do"), __("What is waiting for you: requests to approve if you are a supervisor, or a document to upload.")],

@@ -25,16 +25,16 @@
 					<section class="grid grid-cols-1 gap-4 md:grid-cols-3">
 						<div class="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-5 md:col-span-1">
 							<span class="text-sm text-gray-700">{{ __("Take-home pay") }}</span>
-							<span class="text-[32px] font-bold leading-none tracking-tight text-ink">{{ money(slip.rounded_total || slip.net_pay) }}</span>
+							<span class="text-[32px] font-semibold leading-none text-ink">{{ money(slip.rounded_total || slip.net_pay) }}</span>
 							<span class="text-[13px] text-gray-700">{{ slip.employee_name }} · {{ slip.designation || slip.company }}</span>
 						</div>
 						<div class="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-5">
 							<span class="text-sm text-gray-700">{{ __("Gross pay") }}</span>
-							<span class="text-2xl font-bold text-ink">{{ money(slip.gross_pay) }}</span>
+							<span class="text-2xl font-semibold text-ink">{{ money(slip.gross_pay) }}</span>
 						</div>
 						<div class="flex flex-col gap-1.5 rounded-2xl border border-line bg-white p-5">
 							<span class="text-sm text-gray-700">{{ __("Deductions") }}</span>
-							<span class="text-2xl font-bold text-ink">{{ money(slip.total_deduction) }}</span>
+							<span class="text-2xl font-semibold text-ink">{{ money(slip.total_deduction) }}</span>
 						</div>
 					</section>
 

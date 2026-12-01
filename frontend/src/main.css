@@ -19,6 +19,65 @@ h2.text-\[21px\],
 	letter-spacing: -0.01em;
 }
 
+/* frappe-ui's own components (inputs, dropdowns, dialogs) paint from these tokens; the same
+   Vibe neutrals as the HR desk (hrms/public/css/drea_desk.css) and Drea Finance */
+:root {
+	--surface-white: #ffffff;
+	--surface-gray-1: #f6f7fb;
+	--surface-gray-2: #ecedf5;
+	--surface-gray-3: #e4e6ef;
+	--surface-gray-4: #d0d4e4;
+	--surface-gray-5: #c3c6d4;
+	--surface-gray-6: #9699a6;
+	--surface-gray-7: #676879;
+	--ink-gray-4: #9699a6;
+	--ink-gray-5: #737486;
+	--ink-gray-6: #676879;
+	--ink-gray-7: #535463;
+	--ink-gray-8: #323338;
+	--ink-gray-9: #323338;
+	--outline-gray-1: #e4e6ef;
+	--outline-gray-2: #d0d4e4;
+	--outline-gray-3: #c3c6d4;
+	--outline-gray-4: #9699a6;
+	--outline-gray-modals: #c3c6d4;
+}
+body {
+	color: #323338;
+}
+::selection {
+	background: #cce5ff;
+}
+:focus-visible {
+	outline: 2px solid rgba(0, 115, 234, 0.5);
+	outline-offset: 1px;
+}
+/* input boxes: white, a grey line, 8 px corners; blue line when focused */
+.form-input,
+.form-textarea,
+.form-select,
+input[type="text"].form-input,
+input[type="email"],
+input[type="password"] {
+	background-color: #ffffff;
+	border: 1px solid #c3c6d4;
+	border-radius: 8px;
+	color: #323338;
+}
+.form-input:hover,
+.form-textarea:hover,
+.form-select:hover {
+	border-color: #323338;
+	background-color: #ffffff;
+}
+.form-input:focus,
+.form-textarea:focus,
+.form-select:focus {
+	border-color: #0073ea;
+	box-shadow: 0 0 0 1px #0073ea;
+	background-color: #ffffff;
+}
+
 ion-modal {
 	--height: auto;
 }
@@ -78,6 +137,21 @@ ion-modal.side-panel {
 .font-semibold {
 	font-weight: 600 !important;
 }
+/* Drea Design System: titles and figures are 600 at most (Figtree 600, Poppins 600), as in Drea
+   Finance; the screens' many font-bold read heavier and blacker than it */
 .font-bold {
-	font-weight: 700 !important;
+	font-weight: 600 !important;
+}
+
+/* the sign-in card: 40 px boxes and dark labels, as on Drea Finance's sign-in */
+.drea-signin .form-input {
+	height: 40px;
+	padding: 8px 12px;
+	font-size: 14px;
+}
+.drea-signin label > span:first-child,
+.drea-signin label .text-xs {
+	font-size: 14px;
+	font-weight: 500;
+	color: #323338;
 }
