@@ -11,7 +11,7 @@
 				<p class="text-[13px] text-gray-700">{{ __("Days off for working on a holiday") }}</p>
 			</div>
 			<div class="text-right">
-				<div class="text-[32px] font-bold leading-none tracking-tight text-ink">{{ summary.data.available }}</div>
+				<div class="text-[32px] font-semibold leading-none text-ink">{{ summary.data.available }}</div>
 				<div class="text-[13px] text-gray-700">{{ summary.data.available == 1 ? __("day to use") : __("days to use") }}</div>
 			</div>
 		</div>
@@ -31,7 +31,7 @@
 
 		<button
 			type="button"
-			class="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-line px-4 text-[15px] font-semibold text-ink hover:bg-gray-50"
+			class="flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-line px-4 text-[15px] font-semibold text-ink hover:bg-gray-50"
 			@click="formOpen = true"
 		>
 			<FeatherIcon name="plus" class="h-4 w-4" />

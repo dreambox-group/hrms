@@ -56,7 +56,7 @@
 						<div class="mb-2 flex flex-row items-center justify-between">
 							<button
 								type="button"
-								class="flex h-10 w-10 items-center justify-center rounded-xl border border-line text-ink hover:bg-gray-50"
+								class="flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink hover:bg-gray-50"
 								:aria-label="__('Previous month')"
 								@click="month = month.subtract(1, 'month')"
 							>
@@ -65,7 +65,7 @@
 							<span class="text-[15px] font-semibold text-ink">{{ month.format("MMMM YYYY") }}</span>
 							<button
 								type="button"
-								class="flex h-10 w-10 items-center justify-center rounded-xl border border-line text-ink hover:bg-gray-50"
+								class="flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink hover:bg-gray-50"
 								:aria-label="__('Next month')"
 								@click="month = month.add(1, 'month')"
 							>
@@ -129,7 +129,7 @@
 						v-model="form.description"
 						rows="3"
 						:placeholder="__('e.g. Family event in Bandung')"
-						class="rounded-xl border border-[#C3C6D4] px-3.5 py-3 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
+						class="rounded border border-[#C3C6D4] px-3.5 py-3 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
 					></textarea>
 				</div>
 
@@ -179,7 +179,7 @@
 			<div class="flex flex-row gap-3 border-t border-[#ECEDF5] px-5 py-4 lg:px-6">
 				<button
 					type="button"
-					class="min-h-[52px] rounded-xl border border-line px-5 text-[15px] font-semibold text-ink hover:bg-gray-50"
+					class="min-h-[52px] rounded-full border border-line px-5 text-[15px] font-semibold text-ink hover:bg-gray-50"
 					@click="emit('close')"
 				>
 					{{ __("Cancel") }}
@@ -200,7 +200,7 @@
 			<span class="flex h-16 w-16 items-center justify-center rounded-full bg-[#D6EBDF] text-[#00854D]">
 				<FeatherIcon name="check" class="h-8 w-8" />
 			</span>
-			<h2 class="text-2xl font-bold text-ink">
+			<h2 class="text-2xl font-semibold text-ink">
 				{{ sentTo ? __("Request sent to {0}", [sentTo]) : __("Request sent") }}
 			</h2>
 			<p class="max-w-[340px] text-[15px] leading-relaxed text-gray-700">
@@ -216,7 +216,7 @@
 			<div class="mt-2 flex flex-row gap-3">
 				<button
 					type="button"
-					class="min-h-[48px] rounded-xl border border-line px-5 text-[15px] font-semibold text-ink hover:bg-gray-50"
+					class="min-h-[48px] rounded-full border border-line px-5 text-[15px] font-semibold text-ink hover:bg-gray-50"
 					@click="reset"
 				>
 					{{ __("Request another") }}

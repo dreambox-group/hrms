@@ -8,7 +8,7 @@
 			<select
 				v-model="person"
 				:aria-label="__('Person')"
-				class="min-h-[40px] rounded-xl border border-[#C3C6D4] bg-white px-3 text-sm text-ink focus:border-brand-600 focus:ring-brand-600"
+				class="min-h-[40px] rounded border border-[#C3C6D4] bg-white px-3 text-sm text-ink focus:border-brand-600 focus:ring-brand-600"
 			>
 				<option value="">{{ __("Everyone") }}</option>
 				<option v-for="row in history.data?.employees || []" :key="row.employee" :value="row.employee">

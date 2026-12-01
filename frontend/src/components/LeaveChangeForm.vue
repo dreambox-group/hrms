@@ -41,7 +41,7 @@
 				<div class="mb-2 flex flex-row items-center justify-between">
 					<button
 						type="button"
-						class="flex h-10 w-10 items-center justify-center rounded-xl border border-line text-ink hover:bg-gray-50"
+						class="flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink hover:bg-gray-50"
 						:aria-label="__('Previous month')"
 						@click="month = month.subtract(1, 'month')"
 					>
@@ -50,7 +50,7 @@
 					<span class="text-[15px] font-semibold text-ink">{{ month.format("MMMM YYYY") }}</span>
 					<button
 						type="button"
-						class="flex h-10 w-10 items-center justify-center rounded-xl border border-line text-ink hover:bg-gray-50"
+						class="flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink hover:bg-gray-50"
 						:aria-label="__('Next month')"
 						@click="month = month.add(1, 'month')"
 					>
@@ -67,7 +67,7 @@
 						:aria-pressed="cell.inRange"
 						:aria-label="cell.aria"
 						:class="[
-							'h-10 rounded-xl text-sm',
+							'h-10 rounded-full text-sm',
 							cell.edge ? 'bg-brand-600 font-bold text-white' : cell.inRange ? 'bg-brand-50 font-semibold text-brand-800' : 'font-semibold text-ink hover:bg-gray-100',
 						]"
 						@click="pick(cell.date)"
@@ -91,7 +91,7 @@
 				v-model="reason"
 				rows="3"
 				:placeholder="__('e.g. The family event moved to the next week')"
-				class="rounded-xl border border-[#C3C6D4] px-3.5 py-3 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
+				class="rounded border border-[#C3C6D4] px-3.5 py-3 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
 			></textarea>
 		</div>
 

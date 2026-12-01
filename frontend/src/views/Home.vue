@@ -4,7 +4,7 @@
 			<div class="flex w-full flex-col gap-5 px-4 pb-24 pt-5 lg:gap-6 lg:px-6 lg:pt-8">
 				<div>
 					<div class="text-sm font-medium text-gray-700">{{ dayjs().format("dddd, D MMMM YYYY") }}</div>
-					<h1 class="mt-1 text-2xl font-bold tracking-tight text-ink lg:text-[30px]">
+					<h1 class="mt-1 text-2xl font-semibold text-ink">
 						{{ __("Hello, {0}", [employee?.data?.first_name]) }}
 					</h1>
 				</div>

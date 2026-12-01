@@ -12,7 +12,7 @@
 					<div class="mb-2 flex flex-row items-center justify-between">
 						<button
 							type="button"
-							class="flex h-10 w-10 items-center justify-center rounded-xl border border-line text-ink hover:bg-gray-50 disabled:opacity-40"
+							class="flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink hover:bg-gray-50 disabled:opacity-40"
 							:aria-label="__('Previous month')"
 							:disabled="!month.isAfter(dayjs().subtract(months, 'month'), 'month')"
 							@click="month = month.subtract(1, 'month')"
@@ -22,7 +22,7 @@
 						<span class="text-[15px] font-semibold text-ink">{{ month.format("MMMM YYYY") }}</span>
 						<button
 							type="button"
-							class="flex h-10 w-10 items-center justify-center rounded-xl border border-line text-ink hover:bg-gray-50 disabled:opacity-40"
+							class="flex h-10 w-10 items-center justify-center rounded-full border border-line text-ink hover:bg-gray-50 disabled:opacity-40"
 							:aria-label="__('Next month')"
 							:disabled="month.isSame(dayjs(), 'month')"
 							@click="month = month.add(1, 'month')"
@@ -76,7 +76,7 @@
 					v-model="reason"
 					rows="3"
 					:placeholder="__('e.g. Event setup on Saturday and Sunday for client X')"
-					class="rounded-xl border border-[#C3C6D4] px-3.5 py-3 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
+					class="rounded border border-[#C3C6D4] px-3.5 py-3 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
 				></textarea>
 			</div>
 
@@ -102,7 +102,7 @@
 			<p class="text-sm text-gray-700">{{ __("Your supervisors will see each day on their Home page. You'll see their decisions here.") }}</p>
 			<button
 				type="button"
-				class="mt-2 min-h-[48px] rounded-xl border border-line px-6 text-[15px] font-semibold text-ink hover:bg-gray-50"
+				class="mt-2 min-h-[48px] rounded-full border border-line px-6 text-[15px] font-semibold text-ink hover:bg-gray-50"
 				@click="emit('close')"
 			>
 				{{ __("Done") }}

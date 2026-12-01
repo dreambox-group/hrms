@@ -1,0 +1,172 @@
+/* The HR desk's sign-in page in the Drea look (owner, 1 Dec 2026), matching Drea Finance's:
+ * a soft grey page, the full Dreambox logo above one white card, the title in Poppins, white
+ * input boxes with a grey line, and one round blue "Sign in" button.
+ * Loaded on website pages (hooks.web_include_css) but scoped to the sign-in page only.
+ * Raise its ?v= in hooks.py after a change. */
+
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap");
+
+body[data-path="login"] {
+	--drea-page: #f6f7fb;
+	--drea-border: #d0d4e4;
+	--drea-border-control: #c3c6d4;
+	--drea-hover: #ecedf5;
+	--drea-text: #323338;
+	--drea-text-2: #676879;
+	--drea-text-3: #9699a6;
+	--drea-primary: #0073ea;
+	--drea-primary-hover: #0060b9;
+	--drea-link: #0060b9;
+	background: var(--drea-page) !important;
+	color: var(--drea-text);
+	font-family: "Figtree", Roboto, "Segoe UI", system-ui, sans-serif;
+	-webkit-font-smoothing: antialiased;
+}
+body[data-path="login"] .page-content-wrapper,
+body[data-path="login"] main.container,
+body[data-path="login"] .page_content {
+	background: transparent;
+}
+
+/* the full logo above the card; never inside a tool, only here (guide: Logo) */
+body[data-path="login"] section.for-login,
+body[data-path="login"] section.for-forgot,
+body[data-path="login"] section.for-email-login,
+body[data-path="login"] section.for-signup {
+	padding-top: 40px;
+}
+body[data-path="login"] section.for-login::before,
+body[data-path="login"] section.for-forgot::before,
+body[data-path="login"] section.for-email-login::before,
+body[data-path="login"] section.for-signup::before {
+	content: "";
+	display: block;
+	height: 32px;
+	margin: 0 auto 32px;
+	background: url("/assets/hrms/images/dreambox-wordmark.png") center / contain no-repeat;
+}
+body[data-path="login"] .page-card .app-logo {
+	display: none;
+}
+
+/* the card: white, a thin line, 20 px corners, a soft shadow */
+body[data-path="login"] .page-card {
+	max-width: 384px;
+	background: #fff;
+	border: 1px solid var(--drea-border);
+	border-radius: 20px;
+	box-shadow: 0 4px 6px -4px rgba(0, 0, 0, 0.1);
+	padding: 32px;
+}
+body[data-path="login"] .page-card-head h4 {
+	font-family: "Poppins", "Figtree", "Segoe UI", system-ui, sans-serif;
+	font-size: 28px;
+	line-height: 36px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+	color: var(--drea-text);
+}
+body[data-path="login"] .page-card-subtitle {
+	color: var(--drea-text-2);
+}
+
+/* labels and boxes */
+body[data-path="login"] .page-card label {
+	color: var(--drea-text);
+	font-weight: 500;
+	font-size: 14px;
+}
+body[data-path="login"] .page-card .form-control {
+	height: 40px !important;
+	padding: 8px 12px;
+	background: #fff;
+	border: 1px solid var(--drea-border-control);
+	border-radius: 8px;
+	color: var(--drea-text);
+	font-size: 14px;
+	box-shadow: none;
+	transition: border-color 0.1s;
+}
+body[data-path="login"] .page-card .form-control:hover {
+	border-color: var(--drea-text);
+}
+body[data-path="login"] .page-card .form-control:focus {
+	border-color: var(--drea-primary);
+	box-shadow: 0 0 0 1px var(--drea-primary);
+	outline: none;
+}
+body[data-path="login"] .page-card .form-control::placeholder {
+	color: var(--drea-text-3);
+}
+body[data-path="login"] .page-card a:not(.es-button) {
+	color: var(--drea-link) !important;
+}
+
+/* buttons: round; blue for "Sign in", white with a grey line for the other way in */
+body[data-path="login"] .page-card .es-button {
+	height: 40px;
+	border-radius: 999px;
+	font-weight: 500;
+	font-size: 14px;
+	transition: background-color 0.1s, border-color 0.1s, transform 90ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+body[data-path="login"] .page-card .es-button[data-variant="solid"] {
+	background: var(--drea-primary);
+	border: 1px solid var(--drea-primary);
+	color: #fff;
+}
+body[data-path="login"] .page-card .es-button[data-variant="solid"]:hover {
+	background: var(--drea-primary-hover);
+	border-color: var(--drea-primary-hover);
+}
+body[data-path="login"] .page-card .es-button:not([data-variant="solid"]) {
+	background: #fff;
+	border: 1px solid var(--drea-border-control);
+	color: var(--drea-text);
+}
+body[data-path="login"] .page-card .es-button:not([data-variant="solid"]):hover {
+	background: var(--drea-hover);
+}
+body[data-path="login"] .page-card .es-button:active {
+	transform: scale(0.98);
+}
+
+/* the footer under the card, as on Drea Finance */
+body[data-path="login"] .drea-login-foot {
+	margin: 40px auto 24px;
+	text-align: center;
+	font-size: 12px;
+	line-height: 1.6;
+	color: var(--drea-text-2);
+}
+body[data-path="login"] .drea-login-foot p {
+	margin: 0;
+}
+body[data-path="login"] .drea-login-foot a {
+	color: inherit !important;
+}
+body[data-path="login"] .drea-official {
+	display: flex;
+	gap: 8px;
+	align-items: flex-start;
+	font-size: 12px;
+	line-height: 1.4;
+	color: var(--drea-text-2);
+}
+body[data-path="login"] .drea-official svg {
+	width: 16px;
+	height: 16px;
+	flex: none;
+	color: #00854d;
+	margin-top: 1px;
+}
+body[data-path="login"] .drea-official b {
+	font-weight: 500;
+	color: var(--drea-text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	body[data-path="login"] .page-card .es-button {
+		transition: none;
+	}
+}

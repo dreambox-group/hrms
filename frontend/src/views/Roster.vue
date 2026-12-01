@@ -4,7 +4,7 @@
 			<div data-tour="week" class="flex flex-row items-center gap-2">
 				<button
 					type="button"
-					class="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-ink hover:bg-gray-50"
+					class="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink hover:bg-gray-50"
 					:aria-label="__('Previous week')"
 					@click="moveWeek(-1)"
 				>
@@ -13,7 +13,7 @@
 				<span class="min-w-[150px] text-center text-sm font-semibold text-ink">{{ weekLabel }}</span>
 				<button
 					type="button"
-					class="flex h-10 w-10 items-center justify-center rounded-xl border border-line bg-white text-ink hover:bg-gray-50"
+					class="flex h-10 w-10 items-center justify-center rounded-full border border-line bg-white text-ink hover:bg-gray-50"
 					:aria-label="__('Next week')"
 					@click="moveWeek(1)"
 				>
@@ -38,12 +38,12 @@
 						type="search"
 						:placeholder="__('Search by name')"
 						:aria-label="__('Search by name')"
-						class="min-h-[44px] flex-1 rounded-xl border border-[#C3C6D4] bg-white px-3.5 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
+						class="min-h-[44px] flex-1 rounded border border-[#C3C6D4] bg-white px-3.5 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
 					/>
 					<select
 						v-model="department"
 						:aria-label="__('Department')"
-						class="min-h-[44px] rounded-xl border border-[#C3C6D4] bg-white px-3.5 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600 sm:w-[260px]"
+						class="min-h-[44px] rounded border border-[#C3C6D4] bg-white px-3.5 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600 sm:w-[260px]"
 					>
 						<option value="">{{ __("All departments") }}</option>
 						<option v-for="name in departments" :key="name" :value="name">{{ name }}</option>

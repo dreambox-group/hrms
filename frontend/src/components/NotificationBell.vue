@@ -2,7 +2,7 @@
 	<div class="relative">
 		<button
 			type="button"
-			class="relative flex h-11 w-11 items-center justify-center rounded-xl text-ink hover:bg-gray-100"
+			class="relative flex h-11 w-11 items-center justify-center rounded-full text-ink hover:bg-gray-100"
 			:aria-label="unread ? __('Notifications, {0} unread', [unread]) : __('Notifications')"
 			:aria-expanded="open"
 			@click="toggle"

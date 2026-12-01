@@ -33,7 +33,7 @@ add_to_apps_screen = [
 app_include_js = [
 	"hrms.bundle.js",
 	# not bundled, so an image can change it without rebuilding the desk assets
-	"/assets/hrms/js/dreambox_brand.js",
+	"/assets/hrms/js/dreambox_brand.js?v=2026120201",
 	# calm error message instead of Frappe's "Server Error" with the database error (design system)
 	"/assets/hrms/js/drea_errors.js?v=2026112502",
 	# lists: the ID first, and no Actions Drea doesn't use (owner, 1 Dec 2026)
@@ -55,7 +55,7 @@ app_include_js = [
 app_include_css = [
 	"hrms.bundle.css",
 	"/assets/hrms/css/vendor/driver.css",
-	"/assets/hrms/css/drea_desk.css?v=2026112503",
+	"/assets/hrms/css/drea_desk.css?v=2026120201",
 ]
 code_only_modules = {"HR": ["HR Setup"]}
 app_include_icons = ["/assets/hrms/icons/module-icons.svg"]
@@ -70,8 +70,10 @@ website_context = {
 }
 
 # include js, css files in header of web template
-# web_include_css = "/assets/hrms/css/hrms.css"
-# web_include_js = "/assets/hrms/js/hrms.js"
+# The sign-in page in the Drea look (owner, 1 Dec 2026); both files act on /login only.
+# Not bundled, so ?v= must rise when they change.
+web_include_css = ["/assets/hrms/css/drea_login.css?v=2026120201"]
+web_include_js = ["/assets/hrms/js/drea_login.js?v=2026120201"]
 
 # include custom scss in every website theme (without file extension ".scss")
 # website_theme_scss = "hrms/public/scss/website"

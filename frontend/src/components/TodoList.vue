@@ -64,7 +64,7 @@
 				<button
 					v-else-if="item.action"
 					type="button"
-					class="min-h-[40px] w-full rounded-xl border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-gray-50 lg:w-auto"
+					class="min-h-[40px] w-full rounded-full border border-line bg-white px-4 text-sm font-semibold text-ink hover:bg-gray-50 lg:w-auto"
 					@click="item.open()"
 				>
 					{{ item.action }}

@@ -3,7 +3,7 @@
 		<button
 			type="button"
 			:class="[
-				'flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl border border-line bg-white px-4 text-sm font-semibold text-[#B63546] hover:bg-red-50 disabled:opacity-60',
+				'flex min-h-[40px] items-center justify-center gap-1.5 rounded-full border border-line bg-white px-4 text-sm font-semibold text-[#B63546] hover:bg-red-50 disabled:opacity-60',
 				fullWidth ? 'min-h-[44px] flex-1' : '',
 			]"
 			:disabled="resource.loading"
