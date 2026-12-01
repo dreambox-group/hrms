@@ -36,12 +36,16 @@ app_include_js = [
 	"/assets/hrms/js/dreambox_brand.js",
 	# calm error message instead of Frappe's "Server Error" with the database error (design system)
 	"/assets/hrms/js/drea_errors.js?v=2026112502",
+	# lists: the ID first, and no Actions Drea doesn't use (owner, 1 Dec 2026)
+	"/assets/hrms/js/drea_list.js?v=2026120102",
+	# HR corrects wrongly marked attendance: Attendance list Actions, or Correct on one (1 Dec 2026)
+	"/assets/hrms/js/drea_attendance_correction.js?v=2026120101",
 	# tutorials (12 Nov 2026): driver.js 1.3.6, MIT, vendored as is, then the tours
 	"/assets/hrms/js/vendor/driver.js.iife.js",
 	# the HR desk tutorials (hr_tours.js = engine, tours/ = what each page says). ?v=: the browser
 	# keeps /assets files 12 hours; raise it when the tours change
 	"/assets/hrms/js/hr_tours.js?v=2026112404",
-	"/assets/hrms/js/tours/payroll.js?v=2026112601",
+	"/assets/hrms/js/tours/payroll.js?v=2026120101",
 	"/assets/hrms/js/tours/hr_setup.js?v=2026112601",
 	"/assets/hrms/js/tours/leaves.js?v=2026112404",
 	"/assets/hrms/js/tours/attendance.js?v=2026112404",
@@ -274,6 +278,8 @@ doc_events = {
 		"on_update": [
 			"hrms.overrides.employee_master.update_approver_role",
 			"hrms.overrides.employee_master.publish_update",
+			# shifts from the team's Work Pattern
+			"hrms.hr.doctype.work_pattern.work_pattern.on_employee_update",
 		],
 		"after_insert": [
 			"hrms.overrides.employee_master.update_job_applicant_and_offer",
@@ -364,6 +370,8 @@ scheduler_events = {
 		"hrms.hr.utils.generate_leave_encashment",
 		"hrms.hr.utils.allocate_earned_leaves",
 		"hrms.hr.doctype.employee_checkin.employee_checkin.delete_expired_selfies",
+		# everyone's shifts follow their team's Work Pattern (joiners, moves, leavers, the switch day)
+		"hrms.hr.doctype.work_pattern.work_pattern.sync_all",
 	],
 	"weekly": ["hrms.controllers.employee_reminders.send_reminders_in_advance_weekly"],
 	"monthly": ["hrms.controllers.employee_reminders.send_reminders_in_advance_monthly"],

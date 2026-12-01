@@ -20,6 +20,10 @@
   "next_year_quota_day",
   "next_year_quota_month",
   "annual_leave_note",
+  "shifts_section",
+  "shifts_start_on",
+  "column_break_shifts",
+  "shifts_note",
   "other_automations_section",
   "other_automations"
  ],
@@ -125,6 +129,26 @@
    "options": "<p class=\"text-muted small\">Employee types with no quota (Intern, Freelance) are set in <a href=\"/desk/hr-settings\">HR Settings</a> &gt; Employee Types without Leave Allocation. A quota already given for a year is never changed; HR can edit it on the Leave Allocation.</p>"
   },
   {
+   "fieldname": "shifts_section",
+   "fieldtype": "Section Break",
+   "label": "Shifts"
+  },
+  {
+   "description": "The switch day from the old HRIS. From this day everyone gets their team's shifts (Work Pattern) and attendance is marked from their check-ins. Empty: no shifts yet. Import the old HRIS attendance up to the day before first.",
+   "fieldname": "shifts_start_on",
+   "fieldtype": "Date",
+   "label": "Shifts Start On"
+  },
+  {
+   "fieldname": "column_break_shifts",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "shifts_note",
+   "fieldtype": "HTML",
+   "options": "<p class=\"text-muted small\">Each team's office and home days are its <a href=\"/app/work-pattern\">Work Pattern</a>. People follow the pattern of their department; one with a Work Pattern on their Employee record follows that one instead.</p>"
+  },
+  {
    "fieldname": "other_automations_section",
    "fieldtype": "Section Break",
    "label": "Other Automations"
@@ -137,7 +161,7 @@
  ],
  "issingle": 1,
  "links": [],
- "modified": "2026-11-30 23:00:00.000000",
+ "modified": "2026-12-01 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Drea Automation Settings",

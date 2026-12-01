@@ -115,6 +115,23 @@ def get_auto_checkin_fields():
 	]
 
 
+def get_work_pattern_fields():
+	"""Employee > Attendance & Leaves: their own Work Pattern, for people who differ from their team."""
+	return [
+		{
+			"fieldname": "work_pattern",
+			"fieldtype": "Link",
+			"label": _("Work Pattern"),
+			"options": "Work Pattern",
+			"insert_after": "auto_checkin",
+			"description": _(
+				"Leave empty to follow the pattern of their department. Set it only for someone whose "
+				"office and home days differ from their team's, such as always at home."
+			),
+		},
+	]
+
+
 def get_indonesian_id_fields():
 	"""Employee fields the old HRIS kept: Indonesian IDs, the bank account's name, the documents folder."""
 	return [
@@ -529,6 +546,7 @@ def get_hrms_custom_fields():
 				"insert_after": "holiday_list",
 			},
 			*get_auto_checkin_fields(),
+			*get_work_pattern_fields(),
 			*get_leave_end_date_fields(),
 			*get_additional_department_fields(),
 			{

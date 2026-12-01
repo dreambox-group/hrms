@@ -107,6 +107,10 @@ def get_my_day(employee: dict, date) -> dict:
 		if row.outside_office:
 			# Open (the supervisor decides today), Approved or Rejected (counts as late)
 			row.outside_office.status = outside_office.get_day_status(employee["name"], date)
+			# a wrong place or a bad GPS fix: the employee may take it back and check in again
+			from hrms.hr.attendance_correction import get_undoable_checkins
+
+			row.outside_office.can_check_in_again = bool(get_undoable_checkins(employee["name"]))
 	return row
 
 

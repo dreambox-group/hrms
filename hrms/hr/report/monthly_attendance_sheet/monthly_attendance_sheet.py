@@ -44,6 +44,11 @@ def execute(filters: Filters | None = None) -> tuple:
 	if filters.filter_based_on == "Month" and not (filters.month and filters.year):
 		frappe.throw(_("Please select month and year."))
 
+	if filters.filter_based_on == "Month":
+		# Postgres gave the year list as "2026.0" (EXTRACT returns a numeric), which a browser may still
+		# have saved as the filter: "2026.0-11-1 is not a valid date string"
+		filters.year, filters.month = cint(filters.year), cint(filters.month)
+
 	if filters.filter_based_on == "Date Range":
 		if not (filters.start_date and filters.end_date):
 			frappe.throw(_("Please set the date range."))
@@ -737,7 +742,8 @@ def get_attendance_years() -> str:
 	else:
 		year_list = [frappe._dict({"year": getdate().year})]
 
-	return "\n".join(cstr(entry.year) for entry in year_list)
+	# cint: Postgres' EXTRACT gives a numeric (2026.0), MariaDB an integer
+	return "\n".join(cstr(cint(entry.year)) for entry in year_list)
 
 
 def get_chart_data(attendance_map: dict, filters: Filters) -> dict:

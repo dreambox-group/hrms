@@ -393,7 +393,7 @@
   },
   {
    "default": "0",
-   "description": "Days in this period with a late check-in (attendance marked as Late Entry). Formulas can use it as late_entry_days, e.g. late_entry_days * 50000.",
+   "description": "Days in this period with a late check-in (attendance marked as Late Entry). Formulas can use it as late_entry_days, e.g. late_entry_days * 5000.",
    "fieldname": "late_entry_days",
    "fieldtype": "Int",
    "label": "Late Days",

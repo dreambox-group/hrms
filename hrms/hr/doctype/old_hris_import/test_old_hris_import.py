@@ -184,6 +184,10 @@ class TestOldHRISImport(HRMSTestSuite):
 		self.assertRaises(frappe.ValidationError, self.doc.start_import)
 
 	def test_import_and_run_again(self):
+		from hrms.hr.doctype.shift_type.test_shift_type import setup_shift_type
+
+		# imported days get the WFH shift, as Frappe's own attendance has one (owner, 1 Dec 2026)
+		setup_shift_type(shift_type="WFH", start_time="09:00:00", end_time="17:00:00")
 		self.doc.check()
 		self.doc.reload()
 		self.doc.start_import()
@@ -238,6 +242,30 @@ class TestOldHRISImport(HRMSTestSuite):
 			[("ATD-0", "Present", 0), ("ATD-1", "Present", 0), ("ATD-2", "Present", 1), ("ATD-4", "Absent", 0)],
 		)
 		self.assertEqual(frappe.db.count("Employee Checkin", {"employee": andi}), 3)
+		day = frappe.db.get_value(
+			"Attendance", {"old_hris_id": "ATD-1"}, ["shift", "in_time", "out_time", "working_hours"], as_dict=True
+		)
+		self.assertEqual(day.shift, "WFH")
+		self.assertEqual((str(day.in_time), str(day.out_time)), ("2025-03-10 08:55:00", "2025-03-10 17:01:00"))
+		self.assertEqual(day.working_hours, 8.1)
+		log = frappe.db.get_value(
+			"Employee Checkin", {"employee": andi, "time": "2025-03-10 08:55:00"}, ["shift", "shift_start"], as_dict=True
+		)
+		self.assertEqual((log.shift, str(log.shift_start)), ("WFH", "2025-03-10 09:00:00"))
+		self.assertEqual(frappe.db.get_value("Attendance", {"old_hris_id": "ATD-4"}, "shift"), "WFH")
+
+		# days imported before this: filled the same way, status and late mark unchanged
+		from hrms.hr.doctype.old_hris_import.shift_details import fill_imported_attendance
+
+		frappe.db.set_value("Attendance", {"old_hris_id": "ATD-2"}, {"shift": None, "in_time": None})
+		self.assertEqual(fill_imported_attendance(), 1)
+		late_day = frappe.db.get_value(
+			"Attendance", {"old_hris_id": "ATD-2"}, ["shift", "in_time", "late_entry", "status"], as_dict=True
+		)
+		self.assertEqual(
+			(late_day.shift, str(late_day.in_time), late_day.late_entry, late_day.status),
+			("WFH", "2025-03-11 09:45:00", 1, "Present"),
+		)
 		self.assertEqual(
 			frappe.db.get_value("Employee Checkin", {"employee": andi, "log_type": "IN", "time": "2025-03-10 08:55:00"}, "old_hris_photo_link"),
 			"https://drive.example/p1",

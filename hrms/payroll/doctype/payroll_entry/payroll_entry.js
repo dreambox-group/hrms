@@ -15,6 +15,18 @@ frappe.ui.form.on("Payroll Entry", {
 		frm.toggle_reqd(["payroll_frequency"], !frm.doc.salary_slip_based_on_timesheet);
 
 		erpnext.accounts.dimensions.setup_dimension_filters(frm, frm.doctype);
+		// Drea: a new entry starts as a monthly run for the pay calendar's month; with the company set,
+		// the people are filled in by themselves (drea_fill_employees)
+		if (frm.is_new()) {
+			if (!frm.doc.payroll_frequency) frm.set_value("payroll_frequency", "Monthly");
+			// the whole company: no remembered department, branch, designation or grade narrows it
+			["department", "branch", "designation", "grade"].forEach((fieldname) => {
+				if (frm.doc[fieldname]) frm.doc[fieldname] = null;
+			});
+			if (frm.doc.company && !frm.doc.payroll_payable_account) {
+				frm.trigger("set_payable_account_and_currency");
+			}
+		}
 		frm.events.department_filters(frm);
 		frm.events.payroll_payable_account_filters(frm);
 
@@ -26,6 +38,12 @@ frappe.ui.form.on("Payroll Entry", {
 		frappe.realtime.off("completed_overtime_slip_submission");
 		frappe.realtime.on("completed_overtime_slip_submission", function () {
 			frm.reload_doc();
+		});
+
+		// Drea: the background estimate of each person's Net Pay is ready
+		frappe.realtime.off("drea_net_pay_estimated");
+		frappe.realtime.on("drea_net_pay_estimated", (data) => {
+			if (data?.payroll_entry === frm.doc.name && !frm.is_dirty()) frm.reload_doc();
 		});
 
 		frappe.realtime.off("completed_salary_slip_creation");
@@ -63,9 +81,11 @@ frappe.ui.form.on("Payroll Entry", {
 
 	refresh: (frm) => {
 		if (frm.doc.status === "Queued") frm.page.btn_secondary.hide();
+		frm.events.drea_layout(frm);
 
 		if (frm.doc.docstatus === 0 && !frm.is_new()) {
 			frm.page.clear_primary_action();
+			// Drea: the list fills itself; this refreshes it after an assignment was added
 			frm.add_custom_button(__("Get Employees"), function () {
 				frm.events.get_employee_details(frm);
 			}).toggleClass("btn-primary", !(frm.doc.employees || []).length);
@@ -127,6 +147,63 @@ frappe.ui.form.on("Payroll Entry", {
 				frm.scroll_to_field("error_message");
 			});
 		}
+	},
+
+	// Drea (owner's review, 1 Dec 2026): one run per company per month, so HR only picks the company and
+	// checks the month. Filters and options Drea doesn't use are hidden, and the list of people can't be
+	// typed in: it is everyone with a salary structure assignment for the month.
+	drea_layout: function (frm) {
+		[
+			"branch",
+			"department",
+			"designation",
+			"grade",
+			"salary_slip_based_on_timesheet",
+			"deduct_tax_for_unsubmitted_tax_exemption_proof",
+			"validate_attendance",
+			"project",
+		].forEach((fieldname) => {
+			if (!frm.doc[fieldname]) frm.set_df_property(fieldname, "hidden", 1);
+		});
+
+		const grid = frm.fields_dict.employees.grid;
+		frm.set_df_property("employees", "cannot_add_rows", 1);
+		grid.update_docfield_property("is_salary_withheld", "hidden", 1);
+		grid.update_docfield_property("employee", "read_only", 1);
+		// before the slips are made, Net Pay is an estimate worked out in the background (estimate_net_pay)
+		const rows = frm.doc.employees || [];
+		let description = "";
+		if (!cint(frm.doc.salary_slips_created) && rows.length) {
+			const waiting = rows.filter((row) => !row.net_pay).length;
+			const total = rows.reduce((sum, row) => sum + flt(row.net_pay), 0);
+			description = __("Everyone with a salary structure assignment for the month.") + " ";
+			description += waiting
+				? __("Working out each person's Net Pay ({0} to go, about a second each); the list updates by itself.", [waiting])
+				: __("Net Pay as of now, worked out like the salary slips: total {0}. It changes only if something changes before the slips are made (Additional Salary, attendance, leave).", [
+						format_currency(total, frm.doc.currency),
+					]);
+		}
+		frm.set_df_property("employees", "description", description);
+		grid.refresh();
+	},
+
+	drea_fill_employees: function (frm) {
+		const ready = ["company", "payroll_frequency", "start_date", "end_date", "payroll_payable_account", "currency"]
+			.every((fieldname) => frm.doc[fieldname]);
+		if (frm.doc.docstatus !== 0 || !ready) return;
+		// the month and pay date arrive one after the other: fill once, when they have settled
+		clearTimeout(frm.__drea_fill);
+		frm.__drea_fill = setTimeout(() => {
+			if (!(frm.doc.employees || []).length) frm.events.get_employee_details(frm);
+		}, 700);
+	},
+
+	end_date: function (frm) {
+		frm.events.drea_fill_employees(frm);
+	},
+
+	payroll_payable_account: function (frm) {
+		frm.events.drea_fill_employees(frm);
 	},
 
 	get_employee_details: function (frm) {
@@ -304,6 +381,7 @@ frappe.ui.form.on("Payroll Entry", {
 		frm.events.clear_employee_table(frm);
 		erpnext.accounts.dimensions.update_dimension(frm, frm.doctype);
 		frm.trigger("set_payable_account_and_currency");
+		frm.events.drea_fill_employees(frm);
 	},
 
 	set_payable_account_and_currency: function (frm) {
@@ -375,6 +453,7 @@ frappe.ui.form.on("Payroll Entry", {
 			in_progress = false;
 		}
 		frm.events.clear_employee_table(frm);
+		frm.events.drea_fill_employees(frm);
 	},
 
 	project: function (frm) {

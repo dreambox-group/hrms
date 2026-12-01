@@ -40,6 +40,13 @@ class DreaAutomationSettings(Document):
 			if self.get(df.fieldname) in (None, ""):
 				self.set(df.fieldname, df.default)
 
+	def on_update(self):
+		# the switch day set or moved: shifts follow from it (hrms.hr.doctype.work_pattern)
+		if self.has_value_changed("shifts_start_on"):
+			from hrms.hr.doctype.work_pattern.work_pattern import sync_all
+
+			frappe.enqueue(sync_all, queue="long", enqueue_after_commit=True, now=frappe.flags.in_test)
+
 	def validate(self):
 		for day_field, month_field, label in DATES:
 			day = cint(self.get(day_field))

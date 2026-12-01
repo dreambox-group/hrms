@@ -1,0 +1,173 @@
+{
+ "actions": [],
+ "autoname": "field:pattern_name",
+ "creation": "2026-12-01 18:00:00.000000",
+ "description": "A team's office and home days. Drea HR gives everyone in the team their shifts by itself.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "pattern_name",
+  "office",
+  "column_break_team",
+  "departments",
+  "days_section",
+  "office_monday",
+  "office_tuesday",
+  "office_wednesday",
+  "column_break_days",
+  "office_thursday",
+  "office_friday",
+  "schedules_section",
+  "wfo_schedule",
+  "column_break_schedules",
+  "wfh_schedule"
+ ],
+ "fields": [
+  {
+   "description": "Short, e.g. Finance. The schedules are named after it: WFO Finance and WFH Finance.",
+   "fieldname": "pattern_name",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Team",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "description": "Where office (WFO) days are checked in: its check-in radius applies.",
+   "fieldname": "office",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Office",
+   "options": "Shift Location"
+  },
+  {
+   "fieldname": "column_break_team",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Everyone in these departments follows this pattern, unless their Employee record names another one. A department may be in one pattern only.",
+   "fieldname": "departments",
+   "fieldtype": "Table MultiSelect",
+   "label": "Departments",
+   "options": "Work Pattern Department"
+  },
+  {
+   "description": "Ticked: at the office (WFO shift). Not ticked: at home (WFH shift). Saturday and Sunday are days off.",
+   "fieldname": "days_section",
+   "fieldtype": "Section Break",
+   "label": "Office Days"
+  },
+  {
+   "default": "0",
+   "fieldname": "office_monday",
+   "fieldtype": "Check",
+   "label": "Monday"
+  },
+  {
+   "default": "0",
+   "fieldname": "office_tuesday",
+   "fieldtype": "Check",
+   "label": "Tuesday"
+  },
+  {
+   "default": "0",
+   "fieldname": "office_wednesday",
+   "fieldtype": "Check",
+   "label": "Wednesday"
+  },
+  {
+   "fieldname": "column_break_days",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "0",
+   "fieldname": "office_thursday",
+   "fieldtype": "Check",
+   "label": "Thursday"
+  },
+  {
+   "default": "0",
+   "fieldname": "office_friday",
+   "fieldtype": "Check",
+   "label": "Friday"
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "schedules_section",
+   "fieldtype": "Section Break",
+   "label": "Made by Drea HR"
+  },
+  {
+   "fieldname": "wfo_schedule",
+   "fieldtype": "Link",
+   "label": "Office Schedule",
+   "options": "Shift Schedule",
+   "read_only": 1
+  },
+  {
+   "fieldname": "column_break_schedules",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "wfh_schedule",
+   "fieldtype": "Link",
+   "label": "Home Schedule",
+   "options": "Shift Schedule",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-01 18:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "HR",
+ "name": "Work Pattern",
+ "naming_rule": "By fieldname",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "HR Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "HR User",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Employee"
+  }
+ ],
+ "sort_field": "pattern_name",
+ "sort_order": "ASC",
+ "states": [],
+ "title_field": "pattern_name",
+ "track_changes": 1
+}

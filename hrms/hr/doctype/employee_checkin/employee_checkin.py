@@ -47,6 +47,12 @@ class EmployeeCheckin(Document):
 
 		create_for_checkin(self)
 
+	def on_trash(self):
+		# a wrong check-in is deleted by HR so the employee can check in again (Drea, 1 Dec 2026)
+		from hrms.hr.attendance_correction import delete_outside_office_request
+
+		delete_outside_office_request(self)
+
 	def validate_selfie(self):
 		# employees checking themselves in must go through add_log_with_selfie; Automatic Check-in
 		# (hrms.hr.auto_checkin, server side only) has no camera

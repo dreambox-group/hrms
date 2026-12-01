@@ -83,6 +83,34 @@ class TestPayrollEntry(HRMSTestSuite):
 			cost_center="Main - _TC",
 		)
 
+	def test_net_pay_estimate_before_slips(self):
+		# Drea, 1 Dec 2026: HR sees each person's Net Pay before Create Salary Slips; the slips then
+		# replace it with the final figure (here the same)
+		company = frappe.get_doc("Company", "_Test Company")
+		employee = make_employee("test_net_pay_estimate@payroll.com", company=company.name)
+		setup_salary_structure(employee, company)
+
+		dates = get_start_end_dates("Monthly", nowdate())
+		payroll_entry = get_payroll_entry(
+			start_date=dates.start_date,
+			end_date=dates.end_date,
+			payable_account=company.default_payroll_payable_account,
+			currency=company.default_currency,
+			company=company.name,
+			cost_center="Main - _TC",
+		)
+		payroll_entry.reload()
+		row = next(row for row in payroll_entry.employees if row.employee == employee)
+		self.assertGreater(row.net_pay, 0)
+		self.assertFalse(frappe.db.exists("Salary Slip", {"payroll_entry": payroll_entry.name}))
+		estimate = row.net_pay
+
+		payroll_entry.submit()
+		slip_net_pay = frappe.db.get_value(
+			"Salary Slip", {"payroll_entry": payroll_entry.name, "employee": employee}, "net_pay"
+		)
+		self.assertEqual(flt(estimate, 2), flt(slip_net_pay, 2))
+
 	def test_multi_currency_payroll_entry(self):
 		company = frappe.get_doc("Company", "_Test Company")
 		create_department("Accounts")

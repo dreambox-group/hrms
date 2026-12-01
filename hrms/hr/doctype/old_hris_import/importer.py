@@ -21,6 +21,7 @@ import frappe
 from frappe.utils import add_days, getdate, strip_html, today
 
 from hrms.hr.doctype.leave_application.leave_end_date import uses_leave_end_date
+from hrms.hr.doctype.old_hris_import.shift_details import attendance_values, checkin_values, shift_window
 from hrms.hr.doctype.old_hris_import.source import (
 	Workbook,
 	digits,
@@ -787,6 +788,7 @@ class OldHRISImporter:
 
 	def import_attendance(self, sheet, rows):
 		"""B.01 rows -> Attendance plus its check-in/out. On Leave days come from the leave instead."""
+		frappe.local.cache.pop("drea_import_shift", None)  # the WFH shift as it is now
 		# Automatic Check-in people (directors...) are never absent; the tick is set before the import
 		always_in = (
 			set(frappe.get_all("Employee", filters={"auto_checkin": 1}, pluck="name"))
@@ -831,6 +833,12 @@ class OldHRISImporter:
 				self.report.count("Attendance days already in Frappe (left as they are)")
 				return
 			emp = frappe.db.get_value("Employee", employee, ["employee_name", "company", "department"], as_dict=True)
+			# shift, In/Out Time and working hours as Frappe's own attendance has them (shift_details.py)
+			times = {
+				log_type: to_datetime(row.get(column), day)
+				for log_type, column in (("IN", "Check In Time"), ("OUT", "Check Out Time"))
+			}
+			window = shift_window(day)
 			attendance = frappe.get_doc(
 				{
 					"doctype": "Attendance",
@@ -842,6 +850,7 @@ class OldHRISImporter:
 					"status": status[0],
 					"late_entry": status[1],
 					"old_hris_id": old_id,
+					**attendance_values(window, times["IN"], times["OUT"]),
 				}
 			)
 			attendance.flags.ignore_validate = True
@@ -851,8 +860,7 @@ class OldHRISImporter:
 			if status[1]:
 				self.report.count("Attendance days late")
 			latitude, longitude = to_latlong(row.get("Location"))
-			for log_type, column in (("IN", "Check In Time"), ("OUT", "Check Out Time")):
-				time = to_datetime(row.get(column), day)
+			for log_type, time in times.items():
 				if time and not frappe.db.exists("Employee Checkin", {"employee": employee, "time": time}):
 					checkin = frappe.get_doc(
 						{
@@ -865,6 +873,7 @@ class OldHRISImporter:
 							"latitude": latitude if log_type == "IN" else None,
 							"longitude": longitude if log_type == "IN" else None,
 							"old_hris_photo_link": (text(row.get("Photo Link")) or None) if log_type == "IN" else None,
+							**checkin_values(window),
 						}
 					)
 					checkin.flags.ignore_validate = True

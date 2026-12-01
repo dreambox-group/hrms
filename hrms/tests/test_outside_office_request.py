@@ -301,3 +301,82 @@ class TestOutsideOfficeRequest(HRMSTestSuite):
 		self.assertFalse(attendance.late_entry)
 		# today's is still waiting
 		self.assertEqual(frappe.db.get_value("Attendance Request", new, "status"), "Open")
+
+	# --- HR deletes a wrong check-in (owner's review, 1 Dec 2026) ------------------------------------
+
+	def test_deleting_the_checkin_takes_its_undecided_request(self):
+		log = self.checkin()
+		name = self.request_for()
+		frappe.delete_doc("Employee Checkin", log.name)
+		self.assertFalse(frappe.db.exists("Attendance Request", name))
+
+		# the employee checks in again, at the office this time: no request
+		self.checkin(at="08:10:00", where=INSIDE)
+		self.assertIsNone(self.request_for())
+
+	def test_a_decided_request_is_cancelled_first(self):
+		log = self.checkin()
+		name = self.request_for()
+		self.decide_as(HEAD, name, "Rejected")
+		self.assertRaises(frappe.ValidationError, frappe.delete_doc, "Employee Checkin", log.name)
+
+		frappe.get_doc("Attendance Request", name).cancel()
+		frappe.delete_doc("Employee Checkin", log.name)
+		self.assertFalse(frappe.db.exists("Employee Checkin", log.name))
+
+	# --- the employee checks in again from Drea One (owner's review, 1 Dec 2026) ----------------------
+
+	def check_in_again_as_staff(self):
+		from hrms.hr.attendance_correction import check_in_again
+
+		frappe.set_user(STAFF)
+		try:
+			return check_in_again()
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_staff_check_in_again(self):
+		from hrms.api.home import get_my_day
+
+		log = self.checkin(reason="WFH")
+		name = self.request_for()
+		frappe.set_user(STAFF)
+		try:
+			me = get_my_day({"name": self.employee, "user_id": STAFF}, getdate())
+		finally:
+			frappe.set_user("Administrator")
+		self.assertTrue(me.outside_office.can_check_in_again)
+
+		self.assertEqual(self.check_in_again_as_staff(), 1)
+		self.assertFalse(frappe.db.exists("Employee Checkin", log.name))
+		self.assertFalse(frappe.db.exists("Attendance Request", name))
+		self.assertFalse(
+			frappe.db.exists("PWA Notification", {"reference_document_name": name})
+		)
+		self.assertTrue(
+			frappe.db.exists(
+				"Comment",
+				{"reference_doctype": "Employee", "reference_name": self.employee, "content": ("like", "%Took back%")},
+			)
+		)
+		# from the office this time
+		self.checkin(at="08:10:00", where=INSIDE)
+		self.assertIsNone(self.request_for())
+		self.assertRaises(frappe.ValidationError, self.check_in_again_as_staff)
+
+	def test_no_check_in_again_once_decided(self):
+		self.checkin()
+		self.decide_as(HEAD, self.request_for(), "Rejected")
+		self.assertRaises(frappe.ValidationError, self.check_in_again_as_staff)
+		self.assertEqual(frappe.db.count("Employee Checkin", {"employee": self.employee}), 1)
+
+	def test_staff_cannot_delete_a_request_themselves(self):
+		self.checkin()
+		name = self.request_for()
+		frappe.set_user(STAFF)
+		try:
+			self.assertRaises(
+				frappe.PermissionError, frappe.delete_doc, "Attendance Request", name, ignore_permissions=True
+			)
+		finally:
+			frappe.set_user("Administrator")

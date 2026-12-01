@@ -14,7 +14,10 @@ from hrms.hr.doctype.holiday_list_assignment.test_holiday_list_assignment import
 from hrms.hr.doctype.leave_allocation.leave_allocation import OverlapError
 from hrms.hr.doctype.leave_application.test_leave_application import make_allocation_record
 from hrms.hr.doctype.shift_type.test_shift_type import setup_shift_type
-from hrms.hr.report.monthly_attendance_sheet.monthly_attendance_sheet import execute
+from hrms.hr.report.monthly_attendance_sheet.monthly_attendance_sheet import (
+	execute,
+	get_attendance_years,
+)
 from hrms.payroll.doctype.salary_slip.test_salary_slip import (
 	make_holiday_list,
 	make_leave_application,
@@ -73,6 +76,28 @@ class TestMonthlyAttendanceSheet(HRMSTestSuite):
 		self.assertEqual(absent[0], 1)
 		self.assertEqual(present[1], 1)
 		self.assertEqual(leaves[2], 1)
+
+	@assign_holiday_list("Salary Slip Test Holiday List", "_Test Company")
+	def test_year_given_as_a_decimal(self):
+		# Drea, 1 Dec 2026: on Postgres the year list said "2026.0", and the report then stopped with
+		# "2026.0-11-1 is not a valid date string"
+		previous_month_first = get_first_day_for_prev_month()
+		mark_attendance(self.employee, previous_month_first, "Present")
+
+		years = get_attendance_years().split("\n")
+		self.assertIn(str(previous_month_first.year), years)
+		self.assertFalse([year for year in years if "." in year])
+
+		filters = frappe._dict(
+			{
+				"month": str(previous_month_first.month),
+				"year": f"{previous_month_first.year}.0",
+				"company": self.company,
+				"filter_based_on": self.filter_based_on,
+			}
+		)
+		report = execute(filters=filters)
+		self.assertEqual(self.employee, report[1][0].get("employee"))
 
 	@assign_holiday_list("Salary Slip Test Holiday List", "_Test Company")
 	def test_detailed_view(self):

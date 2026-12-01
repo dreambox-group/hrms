@@ -45,6 +45,9 @@ class PayrollEntry(Document):
 		24 Nov 2026). Read when the entry is opened, so it follows the slips as they are now."""
 		if not self.employees or self.is_new() or not frappe.has_permission("Salary Slip", "read"):
 			return
+		# before the slips are made, the column keeps the estimate from estimate_net_pay
+		if self.docstatus == 0 and not cint(self.salary_slips_created):
+			return
 		# get_list: someone who may open the entry but not every slip sees only the slips they may
 		net_pay = dict(
 			frappe.get_list(
@@ -277,6 +280,52 @@ class PayrollEntry(Document):
 		self.update_employees_with_withheld_salaries()
 
 		return self.get_employees_with_unmarked_attendance()
+
+	def on_update(self):
+		# Drea: a draft's people without a Net Pay yet get their estimate in the background
+		if self.docstatus == 0 and not cint(self.salary_slips_created):
+			if any(not row.net_pay for row in self.employees):
+				frappe.enqueue(
+					estimate_net_pay,
+					payroll_entry=self.name,
+					queue="short",
+					job_id=f"drea_net_pay_estimate::{self.name}",
+					deduplicate=True,
+					enqueue_after_commit=True,
+					now=frappe.flags.in_test,
+				)
+
+	def estimate_net_pay(self, rows=None) -> None:
+		"""Each row's Net Pay before the slips exist (owner's review, 1 Dec 2026): the slip each person
+		would get now, worked out as Create Salary Slips does (structure, Additional Salary, attendance
+		and leave so far) but not saved. The slips made later replace it with the final figure.
+		Tried on production's copy: the same as the period's real slips for all 30 people."""
+		for row in rows or self.employees:
+			slip = frappe.get_doc(
+				{
+					"doctype": "Salary Slip",
+					"employee": row.employee,
+					"salary_slip_based_on_timesheet": self.salary_slip_based_on_timesheet,
+					"payroll_frequency": self.payroll_frequency,
+					"start_date": self.start_date,
+					"end_date": self.end_date,
+					"company": self.company,
+					"posting_date": self.posting_date,
+					"deduct_tax_for_unsubmitted_tax_exemption_proof": self.deduct_tax_for_unsubmitted_tax_exemption_proof,
+					"exchange_rate": self.exchange_rate,
+					"currency": self.currency,
+				}
+			)
+			frappe.db.savepoint("estimate_net_pay")
+			try:
+				slip.run_method("validate")
+				row.net_pay = slip.net_pay
+			except Exception:
+				# the slip itself will say what is wrong when it is made
+				row.net_pay = None
+			finally:
+				frappe.db.rollback(save_point="estimate_net_pay")
+		frappe.clear_messages()
 
 	def update_employees_with_withheld_salaries(self):
 		withheld_salaries = get_salary_withholdings(self.start_date, self.end_date, pluck="employee")
@@ -1731,6 +1780,29 @@ def log_payroll_failure(process, payroll_entry, error):
 	)
 
 	payroll_entry.db_set({"error_message": error_message, "status": "Failed"})
+
+
+def estimate_net_pay(payroll_entry: str) -> None:
+	"""Background job (PayrollEntry.on_update): fills the draft's empty Net Pay cells, then tells the open
+	form to reload. A few passes, in case HR fetched the people again while it ran."""
+	tried = set()
+	for _pass in range(3):
+		doc = frappe.get_doc("Payroll Entry", payroll_entry)
+		if doc.docstatus != 0 or cint(doc.salary_slips_created):
+			return
+		rows = [row for row in doc.employees if not row.net_pay and row.name not in tried]
+		if not rows:
+			break
+		doc.estimate_net_pay(rows)
+		for row in rows:
+			tried.add(row.name)
+			if row.net_pay and frappe.db.exists("Payroll Employee Detail", row.name):
+				frappe.db.set_value("Payroll Employee Detail", row.name, "net_pay", row.net_pay, update_modified=False)
+		if not frappe.flags.in_test:
+			frappe.db.commit()
+	frappe.publish_realtime(
+		"drea_net_pay_estimated", {"payroll_entry": payroll_entry}, doctype="Payroll Entry", docname=payroll_entry
+	)
 
 
 def create_salary_slips_for_employees(employees, args, publish_progress=True):

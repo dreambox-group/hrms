@@ -12,6 +12,17 @@ frappe.listview_settings["Attendance"] = {
 	},
 	onload: function (list_view) {
 		let me = this;
+		// Drea: correct wrongly marked days (public/js/drea_attendance_correction.js)
+		if (frappe.model.can_cancel("Attendance") && frappe.model.can_create("Attendance")) {
+			list_view.page.add_actions_menu_item(__("Correct Attendance"), () => {
+				const names = list_view.get_checked_items(true);
+				if (!names.length) {
+					frappe.msgprint(__("Tick the attendance days to correct first."));
+					return;
+				}
+				hrms.correct_attendance(names, () => list_view.refresh());
+			});
+		}
 		if (frappe.perm.has_perm("Attendance", 0, "create")) {
 			list_view.page.add_inner_button(__("Mark Attendance"), function () {
 				let first_day_of_month = moment().startOf("month");

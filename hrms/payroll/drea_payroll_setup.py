@@ -41,6 +41,7 @@ JKK_RATE = 0.0024
 # full base, cut only for days before joining or after leaving; Unpaid Leave takes off a day's pay
 # (base / working days in the period) for each day of leave without pay or absence. Same net pay
 # as Frappe's own proration of Basic, but the cut is visible.
+LATE_PENALTY_PER_DAY = 5000
 EMPLOYED_DAYS = "(payment_days + leave_without_pay + absent_days)"
 UNPAID_DAYS = "(leave_without_pay + absent_days)"
 COMPONENTS = {
@@ -63,7 +64,8 @@ COMPONENTS = {
 	# The amount is the base of their assignment on "Drea Leader". Not taxable as salary.
 	"Prive": ("PRIVE", "Earning", "base", "PRIVE", 0, 0),
 	# deductions taken from pay: only cuts the company keeps; they reduce salary in Finance
-	"Late Penalty": ("LATE", "Deduction", "late_entry_days * 50000", "SALARY", 0, 1),  # HR's rule
+	# HR's rule: Rp5.000 per late day (owner, 1 Dec 2026; was Rp50.000)
+	"Late Penalty": ("LATE", "Deduction", f"late_entry_days * {LATE_PENALTY_PER_DAY}", "SALARY", 0, 1),
 	"Unpaid Leave": (
 		"UnLe",
 		"Deduction",

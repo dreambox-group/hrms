@@ -14,6 +14,7 @@ from hrms.hr.doctype.leave_application.leave_application import (
 	get_leave_balance_on,
 	get_leaves_for_period,
 )
+from hrms.hr.report.employee_leave_balance.ledger import LeaveLedger
 
 Filters = frappe._dict
 
@@ -85,14 +86,20 @@ def get_columns() -> list[dict]:
 
 
 def get_data(filters: Filters) -> list:
-	leave_types = get_leave_types()
 	active_employees = get_employees(filters)
+	# Drea (1 Dec 2026): everyone's leave ledger is read once and worked out in memory (ledger.py), with
+	# only the (employee, leave type) pairs that have leave records: production answered in about a
+	# minute before (3,123 queries at ~20 ms each), and Frappe turned it into a background report.
+	ledger = LeaveLedger([employee.name for employee in active_employees])
+	with_records = ledger.pairs()
+	leave_types = [leave_type for leave_type in get_leave_types() if leave_type in with_records]
 
 	precision = cint(frappe.db.get_single_value("System Settings", "float_precision"))
 	consolidate_leave_types = len(active_employees) > 1 and filters.consolidate_leave_types
 	row = None
 
 	data = []
+	opening_balance_date = add_days(filters.from_date, -1)
 
 	for leave_type in leave_types:
 		if consolidate_leave_types:
@@ -101,6 +108,9 @@ def get_data(filters: Filters) -> list:
 			row = frappe._dict({"leave_type": leave_type})
 
 		for employee in active_employees:
+			if employee.name not in with_records[leave_type]:
+				continue
+
 			if consolidate_leave_types:
 				row = frappe._dict()
 			else:
@@ -110,18 +120,27 @@ def get_data(filters: Filters) -> list:
 			row.employee_name = employee.employee_name
 
 			leaves_taken = (
-				get_leaves_for_period(employee.name, leave_type, filters.from_date, filters.to_date) * -1
+				ledger.leaves_for_period(employee.name, leave_type, filters.from_date, filters.to_date) * -1
 			)
-
-			new_allocation, expired_leaves, carry_forwarded_leaves = get_allocated_and_expired_leaves(
+			new_allocation = ledger.allocated(filters.from_date, filters.to_date, employee.name, leave_type)
+			expired_leaves = ledger.expired(filters.from_date, filters.to_date, employee.name, leave_type)
+			carry_forwarded_leaves = ledger.carried_forward(
 				filters.from_date, filters.to_date, employee.name, leave_type
 			)
-			on_allocation_boundary = is_opening_balance_on_allocation_boundary(
-				employee.name, leave_type, filters
+
+			# as is_opening_balance_on_allocation_boundary
+			previous = ledger.previous_allocation(filters.from_date, leave_type, employee.name)
+			on_allocation_boundary = bool(
+				previous
+				and previous.get("to_date")
+				and getdate(previous.get("to_date")) == getdate(opening_balance_date)
 			)
-			opening = get_opening_balance(
-				employee.name, leave_type, filters, carry_forwarded_leaves, on_allocation_boundary
-			)
+			# as get_opening_balance
+			if on_allocation_boundary:
+				opening = carry_forwarded_leaves
+			else:
+				opening = ledger.balance_on(employee.name, leave_type, opening_balance_date)
+
 			allocated_leaves = new_allocation + carry_forwarded_leaves
 			if on_allocation_boundary:
 				allocated_leaves -= carry_forwarded_leaves

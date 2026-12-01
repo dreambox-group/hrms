@@ -325,6 +325,60 @@ class TestEmployeeLeaveBalance(HRMSTestSuite):
 		report = execute(filters)
 		self.assertEqual(len(report[1]), 1)
 
+	@assign_holiday_list("_Test Emp Balance Holiday List", "_Test Company")
+	def test_only_pairs_with_leave_records(self):
+		# Drea, 1 Dec 2026: a person with no leave records of a type gets no row of zeros for it, and a
+		# leave type nobody has is left out (production took over 15 s for 10 types x 31 people)
+		frappe.get_doc(test_records[0]).insert()
+		create_leave_type(leave_type_name="_Test Nobody's Leave")
+		without_records = make_employee("test_emp_no_leave_records@example.com", company="_Test Company")
+		allocation = make_allocation_record(
+			employee=self.employee_id, from_date=self.year_start, to_date=self.year_end, leaves=12
+		)
+
+		filters = frappe._dict(
+			{
+				"from_date": self.year_start,
+				"to_date": self.year_end,
+				"company": "_Test Company",
+				"consolidate_leave_types": 1,
+			}
+		)
+		data = execute(filters)[1]
+
+		self.assertEqual([row["leave_type"] for row in data if "leave_type" in row], ["_Test Leave Type"])
+		self.assertEqual([row.employee for row in data if row.get("employee")], [self.employee_id])
+		self.assertNotIn(without_records, [row.get("employee") for row in data])
+		self.assertEqual(data[1].closing_balance, allocation.new_leaves_allocated)
+
+	@assign_holiday_list("_Test Emp Balance Holiday List", "_Test Company")
+	def test_a_handful_of_queries(self):
+		# Drea, 1 Dec 2026: production's database answers in ~20 ms, so the report reads the ledger once
+		# (ledger.py) instead of ~13 queries per person and leave type
+		frappe.get_doc(test_records[0]).insert()
+		for n in range(4):
+			employee = make_employee(f"test_emp_balance_q{n}@example.com", company="_Test Company")
+			make_allocation_record(employee=employee, from_date=self.year_start, to_date=self.year_end, leaves=10)
+		filters = frappe._dict(
+			{"from_date": self.mid_year, "to_date": self.year_end, "company": "_Test Company", "consolidate_leave_types": 1}
+		)
+		execute(filters)  # warm the caches
+
+		queries = []
+		sql = frappe.db.sql
+
+		def counting(*args, **kwargs):
+			queries.append(args[0])
+			return sql(*args, **kwargs)
+
+		frappe.db.sql = counting
+		try:
+			data = execute(filters)[1]
+		finally:
+			frappe.db.sql = sql
+		self.assertGreaterEqual(len([row for row in data if row.get("employee")]), 4)
+		self.assertLess(len(queries), 15)
+
 	def test_employee_permission_filter(self):
 		make_employee("test_emp_leave_balance_other@example.com", company="_Test Company")
 		add_user_permission("Employee", self.employee_id, "test_emp_leave_balance@example.com")

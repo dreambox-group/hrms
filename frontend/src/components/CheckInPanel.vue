@@ -53,6 +53,41 @@
 				<FeatherIcon name="camera" class="h-5 w-5" />
 				{{ today.buttonLabel }}
 			</button>
+			<!-- a check-in outside the office from the wrong place: take it back and check in again (owner, 1 Dec 2026) -->
+			<div v-else-if="canCheckIn && today.canCheckInAgain" class="flex flex-col gap-2 lg:items-end">
+				<div
+					v-if="confirmAgain"
+					class="flex max-w-sm flex-col gap-3 rounded-xl border border-[#F5C94A] bg-[#FFF8DB] p-3.5 text-sm text-[#7A5500]"
+					role="alert"
+				>
+					<span>{{ __("Your check-in at {0} is removed, with the request to your supervisor. Then check in again from where you are now; the new time counts.", [firstInToday.format("HH:mm")]) }}</span>
+					<div class="flex flex-row gap-2">
+						<button
+							type="button"
+							class="min-h-[44px] flex-1 rounded-full bg-brand-600 px-4 font-semibold text-white hover:bg-brand-700 disabled:bg-gray-300"
+							:disabled="checkInAgain.loading"
+							@click="checkInAgain.submit()"
+						>
+							{{ checkInAgain.loading ? __("Removing…") : __("Remove and check in again") }}
+						</button>
+						<button
+							type="button"
+							class="min-h-[44px] rounded-full px-4 font-semibold text-ink hover:bg-white"
+							@click="confirmAgain = false"
+						>
+							{{ __("Keep it") }}
+						</button>
+					</div>
+				</div>
+				<button
+					v-else
+					type="button"
+					class="self-start rounded-lg px-1 py-2 text-sm font-semibold text-brand-600 hover:text-brand-700 lg:self-end"
+					@click="confirmAgain = true"
+				>
+					{{ __("Wrong place? Check in again") }}
+				</button>
+			</div>
 			<button
 				v-else-if="canCheckIn && today.offerAnyway"
 				type="button"
@@ -259,6 +294,29 @@ const checkins = createListResource({
 checkins.reload()
 
 const lastLog = computed(() => checkins.data?.[0] || null)
+
+// take back today's check-in outside the office (hrms.hr.attendance_correction.check_in_again)
+const confirmAgain = ref(false)
+const checkInAgain = createResource({
+	url: "hrms.hr.attendance_correction.check_in_again",
+	onSuccess() {
+		confirmAgain.value = false
+		checkins.reload()
+		homeData.reload()
+		toast({
+			title: __("Check-in removed"),
+			text: __("Check in again from where you are now."),
+			icon: "check-circle",
+			position: "bottom-center",
+			iconClasses: "text-green-500",
+		})
+	},
+	onError: (error) => {
+		confirmAgain.value = false
+		homeData.reload()
+		showErrors(error)
+	},
+})
 const submitting = computed(() => checkins.insert.loading || selfieCheckin.loading)
 
 // a clock for the card, refreshed every half minute
@@ -302,6 +360,7 @@ const today = computed(() => {
 			badge: late ? __("Late") : __("On time"),
 			tone: late ? "warn" : "ok",
 			done: true,
+			canCheckInAgain: Boolean(outside?.can_check_in_again),
 			title: __("Checked in at {0}", [firstInToday.value.format("HH:mm")]),
 			sub: outside
 				? [

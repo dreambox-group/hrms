@@ -228,6 +228,9 @@ def on_submit(doc) -> None:
 
 
 def on_trash(doc) -> None:
+	# hrms.hr.attendance_correction.check_in_again: the employee takes back their undecided request
+	if doc.flags.check_in_again and doc.docstatus == 0:
+		return
 	if not is_hr():
 		frappe.throw(
 			_("Only HR can delete a request for a check-in outside the office."), frappe.PermissionError

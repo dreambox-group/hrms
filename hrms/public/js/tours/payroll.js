@@ -132,19 +132,17 @@
 					? __("The legal entity paying. It needs its legal entity code (LE-…) in Drea Finance Settings, or the send is stopped.")
 					: __("The legal entity paying.")),
 			step(field(frm, "start_date"), __("The month"),
-				__("Payroll Frequency Monthly, Start Date and End Date = the month being paid (for example 1 to 30 November).")),
+				__("Start Date and End Date = the month being paid. A new entry takes the next unpaid month from the pay calendar; change it only to pay another month.")),
 			fin && step(field(frm, "drea_finance_kind"), __("Kind for Drea Finance"),
 				__("Salary for the monthly pay; THR or Bonus for those runs. Finance keeps them apart.")),
-			step(field(frm, "department"), __("Department (optional)"),
-				fin
-					? __("Empty pays the whole company. Every department paid must have a division in Drea Finance Settings.")
-					: __("Empty pays the whole company.")),
 			step(field(frm, "employees"), __("Employees"),
-				__("<b>Get Employees</b> fills this list: everyone with a salary structure assignment for the month who has no slip yet. Once the slips are made, <b>Net Pay</b> shows each person's take-home. Check it before going on.")),
+				fin
+					? __("Filled in by itself once the company and the month are set: everyone in the company with a salary structure assignment for the month who has no slip yet. Every department paid must have a division in Drea Finance Settings. <b>Net Pay</b> is each person's take-home: an estimate within a minute, the final figure once the slips are made. Check it before going on.")
+					: __("Filled in by itself once the company and the month are set: everyone in the company with a salary structure assignment for the month who has no slip yet. <b>Net Pay</b> is each person's take-home: an estimate within a minute, the final figure once the slips are made. Check it before going on.")),
 			step(field(frm, "cost_center"), __("Accounting"),
 				__("Cost Center and Payment Account: the bank account salaries are paid from.")),
 			draft && step(button(__("Get Employees")), __("Get Employees"),
-				__("Save first, then press it. Penalties and one-off amounts must already be in as <b>Additional Salary</b> for the month.")),
+				__("Fills the list again, after a salary structure assignment was added. Penalties and one-off amounts must already be in as <b>Additional Salary</b> for the month.")),
 			draft && step(button(__("Create Salary Slips")), __("Create Salary Slips"),
 				__("Submits this entry and makes one <b>draft</b> salary slip per person.")),
 			submitted && step(null, __("Check the slips"),
