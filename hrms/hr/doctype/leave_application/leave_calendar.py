@@ -30,12 +30,36 @@ def get_leave_calendar_title(leave_application) -> str:
 
 def get_leave_label(employee: str, leave_type: str) -> str:
 	"""What others see for someone's leave, e.g. "Cuti", "Izin Sakit" or "Izin" for interns."""
-	employment_type = frappe.db.get_value("Employee", employee, "employment_type")
-	return (
-		(employment_type and frappe.db.get_value("Employment Type", employment_type, "leave_calendar_label"))
-		or frappe.db.get_value("Leave Type", leave_type, "calendar_label")
-		or leave_type
-	)
+	row = frappe._dict(employee=employee, leave_type=leave_type)
+	set_leave_labels([row])
+	return row.label
+
+
+def set_leave_labels(rows: list[dict]) -> None:
+	"""Sets `label` (see get_leave_label) on rows with `employee` and `leave_type`, in three queries for any
+	number of rows: a list made one query per row was slow on production, where each query takes ~20 ms."""
+	if not rows:
+		return
+
+	def names(values) -> list[str]:
+		return list({value for value in values if value})
+
+	def lookup(doctype: str, field: str, keys: list[str]) -> dict:
+		if not keys:
+			return {}
+		return dict(
+			frappe.get_all(doctype, filters={"name": ("in", keys)}, fields=["name", field], as_list=True)
+		)
+
+	employment_types = lookup("Employee", "employment_type", names(row.employee for row in rows))
+	type_labels = lookup("Employment Type", "leave_calendar_label", names(employment_types.values()))
+	leave_labels = lookup("Leave Type", "calendar_label", names(row.leave_type for row in rows))
+	for row in rows:
+		row.label = (
+			type_labels.get(employment_types.get(row.employee))
+			or leave_labels.get(row.leave_type)
+			or row.leave_type
+		)
 
 
 def add_to_leave_calendar(leave_application) -> bool:

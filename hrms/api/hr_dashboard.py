@@ -8,7 +8,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, getdate, today
 
-from hrms.hr.doctype.leave_application.leave_calendar import get_leave_label
+from hrms.hr.doctype.leave_application.leave_calendar import set_leave_labels
 from hrms.hr.doctype.leave_change_request.leave_change_request import get_open_requests
 from hrms.hr.doctype.leave_application.leave_documents import get_missing_documents
 from hrms.hr.doctype.attendance_request.outside_office import get_declined
@@ -120,9 +120,9 @@ def get_leave_requests(company: str | None) -> dict:
 		):
 			approvers.setdefault(row.parent, []).append(row)
 
+	set_leave_labels([row for rows in requests.values() for row in rows])
 	for rows in requests.values():
 		for row in rows:
-			row.label = get_leave_label(row.employee, row.leave_type)
 			row.approvers = approvers.get(row.name, [])
 			row.progress = get_approval_progress(row)
 	return requests

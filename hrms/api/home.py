@@ -19,7 +19,7 @@ from hrms.hr.doctype.leave_application.leave_application import (
 	get_leave_applications_waiting_for,
 	is_leave_approval_by_levels,
 )
-from hrms.hr.doctype.leave_application.leave_calendar import get_leave_label
+from hrms.hr.doctype.leave_application.leave_calendar import set_leave_labels
 from hrms.hr.doctype.leave_application.leave_documents import (
 	get_leave_attachments,
 	get_missing_documents_for,
@@ -163,8 +163,8 @@ def get_leave_approvals(user: str) -> list[dict]:
 			approvers.setdefault(row.parent, []).append(row)
 
 	attachments = get_leave_attachments([a.name for a in applications])
+	set_leave_labels(applications)
 	for application in applications:
-		application.label = get_leave_label(application.employee, application.leave_type)
 		application.approvers = approvers.get(application.name, [])
 		application.progress = get_approval_progress(application)
 		application.attachments = attachments.get(application.name, [])

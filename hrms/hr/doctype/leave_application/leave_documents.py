@@ -14,7 +14,7 @@ from mimetypes import guess_type
 import frappe
 from frappe import _
 
-from hrms.hr.doctype.leave_application.leave_calendar import get_leave_label
+from hrms.hr.doctype.leave_application.leave_calendar import set_leave_labels
 
 MAX_DOCUMENT_BYTES = 10 * 1024 * 1024
 DOCUMENT_TYPES = ("image/jpeg", "image/png", "image/webp", "image/heic", "application/pdf")
@@ -64,8 +64,8 @@ def get_missing_documents(filters: dict | None = None) -> list[dict]:
 	for application in applications:
 		if application.name in attached:
 			continue
-		application.label = get_leave_label(application.employee, application.leave_type)
 		missing.append(application)
+	set_leave_labels(missing)
 	return missing
 
 

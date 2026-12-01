@@ -2,11 +2,12 @@
 # See license.txt
 
 from datetime import datetime, time
+from unittest.mock import patch
 
 import frappe
 from frappe.utils import add_days, add_years, get_year_ending, get_year_start, getdate, nowdate
 
-from erpnext.setup.doctype.employee.employee import get_holiday_list_for_employee
+from erpnext.setup.doctype.employee.employee import get_holiday_list_for_employee, is_holiday
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.api import get_hr_settings
@@ -21,9 +22,17 @@ from hrms.api.employee_app import (
 from hrms.api.home import get_home_data
 from hrms.api.hr_dashboard import get_dashboard_data
 from hrms.hr.doctype.employee_checkin.test_employee_checkin import make_checkin
+from hrms.hr.doctype.leave_application.leave_calendar import get_leave_label, set_leave_labels
 from hrms.hr.doctype.leave_application.test_leave_application import make_allocation_record
-from hrms.hr.doctype.shift_type.test_shift_type import setup_shift_type
-from hrms.hr.workforce_today import get_active_employees, get_celebrations, get_workforce_today
+from hrms.hr.doctype.shift_assignment.shift_assignment import get_employee_shift
+from hrms.hr.doctype.shift_type.test_shift_type import make_shift_assignment, setup_shift_type
+from hrms.hr.workforce_today import (
+	get_active_employees,
+	get_celebrations,
+	get_employees_on_holiday,
+	get_shifts_at,
+	get_workforce_today,
+)
 from hrms.tests.utils import HRMSTestSuite
 
 COMPANY = "_Test Company"
@@ -68,6 +77,76 @@ class TestHRFrontends(HRMSTestSuite):
 		self.assertEqual(statuses["fe.away@example.com"], "On leave")
 		self.assertEqual(statuses["fe.notin@example.com"], "Not checked in")
 		self.assertEqual(statuses["fe.noshift@example.com"], "No shift")
+
+	def test_batched_lookups_match_the_per_employee_ones(self):
+		# one person with their own shift assignment, the others on their default shift or none
+		other = setup_shift_type(
+			shift_type="_Test Frontends Late Shift", start_time="10:00:00", end_time="19:00:00"
+		)
+		away = self.employee("fe.away")
+		assignment = make_shift_assignment(other.name, away, getdate())
+		names = [e.name for e in get_active_employees(departments=[self.department])]
+		try:
+			for n in range(14):
+				date = add_days(getdate(), n)
+				noon = datetime.combine(date, time(12))
+				shifts = get_shifts_at(names, noon)
+				for name in names:
+					expected = get_employee_shift(name, noon, True) or {}
+					got = shifts.get(name) or {}
+					self.assertEqual(
+						(got.get("shift_type") or {}).get("name"),
+						(expected.get("shift_type") or {}).get("name"),
+					)
+					self.assertEqual(got.get("start_datetime"), expected.get("start_datetime"))
+				self.assertEqual(
+					get_employees_on_holiday(names, date),
+					{name for name in names if is_holiday(name, date, raise_exception=False)},
+				)
+			today_noon = datetime.combine(getdate(), time(12))
+			self.assertEqual(get_shifts_at(names, today_noon)[away].shift_type.name, other.name)
+			self.assertNotIn(self.employee("fe.noshift"), get_shifts_at(names, today_noon))
+		finally:
+			frappe.db.delete("Shift Assignment", {"name": assignment.name})
+
+	def test_workforce_today_queries_do_not_grow_with_people(self):
+		employees = get_active_employees(departments=[self.department])
+		get_workforce_today(employees)  # warm the caches
+
+		def count(rows):
+			with patch.object(frappe.db, "sql", wraps=frappe.db.sql) as sql:
+				get_workforce_today(rows)
+			return sql.call_count
+
+		self.assertGreaterEqual(len(employees), 5)
+		self.assertEqual(count(employees), count(employees[:1]))
+
+	def test_batched_leave_labels_match_one_by_one(self):
+		before = frappe.db.get_value("Leave Type", "_Test Leave Type", "calendar_label")
+		frappe.db.set_value("Leave Type", "_Test Leave Type", "calendar_label", "FE Cuti")
+		try:
+			rows = [
+				frappe._dict(employee=self.employee(user), leave_type=leave_type)
+				for user in ("fe.ontime", "fe.away")
+				for leave_type in ("_Test Leave Type", "Casual Leave", None)
+			]
+			set_leave_labels(rows)
+			for row in rows:
+				# the lookups get_leave_label made one row at a time before it was batched
+				employment_type = frappe.db.get_value("Employee", row.employee, "employment_type")
+				expected = (
+					(
+						employment_type
+						and frappe.db.get_value("Employment Type", employment_type, "leave_calendar_label")
+					)
+					or frappe.db.get_value("Leave Type", row.leave_type, "calendar_label")
+					or row.leave_type
+				)
+				self.assertEqual(row.label, expected)
+				self.assertEqual(get_leave_label(row.employee, row.leave_type), expected)
+			self.assertIn("FE Cuti", [row.label for row in rows])
+		finally:
+			frappe.db.set_value("Leave Type", "_Test Leave Type", "calendar_label", before)
 
 	def test_celebrations(self):
 		date = getdate()

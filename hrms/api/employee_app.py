@@ -152,7 +152,7 @@ def get_team_attendance(from_date: str, to_date: str) -> list[dict]:
 @frappe.whitelist()
 def get_team_leave_history(employee: str | None = None, status: str | None = None, limit: int = 100) -> dict:
 	"""The team's leave requests, newest first: waiting, approved, rejected and cancelled."""
-	from hrms.hr.doctype.leave_application.leave_calendar import get_leave_label
+	from hrms.hr.doctype.leave_application.leave_calendar import set_leave_labels
 	from hrms.hr.supervisors import get_team
 
 	team = get_team(frappe.session.user)
@@ -195,10 +195,10 @@ def get_team_leave_history(employee: str | None = None, status: str | None = Non
 		order_by="idx",
 	):
 		approvers.setdefault(row.parent, []).append(row)
+	set_leave_labels(requests)
 	for row in requests:
 		if row.docstatus == 2:
 			row.status = "Cancelled"
-		row.label = get_leave_label(row.employee, row.leave_type)
 		row.approvers = approvers.get(row.name, [])
 
 	return {
