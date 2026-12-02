@@ -661,12 +661,15 @@ body.drea-has-topbar .page-head .navbar-modal-search-mobile {
 	background: transparent;
 	border-bottom: 0;
 }
-.form-layout > .form-page,
-.form-tabs-list {
+.form-layout > .form-page {
 	background: transparent;
 }
+/* the form's tabs stay pinned under the title while the form scrolls, so the bar must be solid:
+   the card's white (a transparent bar let the fields show through it; owner, 2 Dec 2026) */
 .form-tabs-list {
+	background: var(--drea-surface);
 	border-bottom: 1px solid var(--drea-border);
+	border-radius: 12px 12px 0 0;
 	padding-left: 8px;
 }
 .form-tabs-list .nav-link.active {
@@ -678,12 +681,24 @@ body.drea-has-topbar .page-head .navbar-modal-search-mobile {
 .frappe-card,
 .number-card,
 .dashboard-section .widget-group .widget,
-.form-dashboard-section,
 .timeline-content.frappe-card,
 .comment-box {
 	background: var(--drea-surface);
 	border: 1px solid var(--drea-border);
 	border-radius: 12px;
+	box-shadow: none;
+}
+/* Frappe gave the comment box no padding of its own (it had no line around it); as a card it
+   needs the card's 16 px inside (owner, 2 Dec 2026) */
+.comment-box {
+	padding: 12px 16px 16px;
+}
+/* a form's dashboard (Allocated Leaves, Connections) is a section of the form card, not a card in it */
+.form-dashboard-section {
+	background: transparent;
+	border: 0;
+	border-bottom: 1px solid var(--border-color);
+	border-radius: 0;
 	box-shadow: none;
 }
 .widget:hover {

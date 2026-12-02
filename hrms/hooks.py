@@ -55,7 +55,7 @@ app_include_js = [
 app_include_css = [
 	"hrms.bundle.css",
 	"/assets/hrms/css/vendor/driver.css",
-	"/assets/hrms/css/drea_desk.css?v=2026120201",
+	"/assets/hrms/css/drea_desk.css?v=2026120203",
 ]
 code_only_modules = {"HR": ["HR Setup"]}
 app_include_icons = ["/assets/hrms/icons/module-icons.svg"]
