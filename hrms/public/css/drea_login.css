@@ -2,7 +2,7 @@
  * a soft grey page, the full Dreambox logo above one white card, the title in Poppins, white
  * input boxes with a grey line, and one round blue "Sign in" button.
  * Loaded on website pages (hooks.web_include_css) but scoped to the sign-in page only.
- * Raise its ?v= in hooks.py after a change. */
+ * hooks.py adds its fingerprint (?v=) by itself. */
 
 @import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap");
 

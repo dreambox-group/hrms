@@ -29,33 +29,41 @@ add_to_apps_screen = [
 # ------------------
 
 # include js, css files in header of desk.html
+# Files that are not bundled get ?v=<a short fingerprint of the file>: it changes by itself when
+# the file changes, so browsers (which keep /assets files 12 hours) fetch the new one.
+def _asset(path):
+	import hashlib
+	import os
+
+	with open(os.path.join(os.path.dirname(__file__), "public", path), "rb") as f:
+		return f"/assets/hrms/{path}?v={hashlib.md5(f.read()).hexdigest()[:8]}"
+
+
 # app_include_css = "/assets/hrms/css/hrms.css"
 app_include_js = [
 	"hrms.bundle.js",
 	# not bundled, so an image can change it without rebuilding the desk assets
-	"/assets/hrms/js/dreambox_brand.js?v=2026120201",
+	_asset("js/dreambox_brand.js"),
 	# calm error message instead of Frappe's "Server Error" with the database error (design system)
-	"/assets/hrms/js/drea_errors.js?v=2026112502",
+	_asset("js/drea_errors.js"),
 	# lists: the ID first, and no Actions Drea doesn't use (owner, 1 Dec 2026)
-	"/assets/hrms/js/drea_list.js?v=2026120102",
+	_asset("js/drea_list.js"),
 	# HR corrects wrongly marked attendance: Attendance list Actions, or Correct on one (1 Dec 2026)
-	"/assets/hrms/js/drea_attendance_correction.js?v=2026120101",
+	_asset("js/drea_attendance_correction.js"),
 	# tutorials (12 Nov 2026): driver.js 1.3.6, MIT, vendored as is, then the tours
 	"/assets/hrms/js/vendor/driver.js.iife.js",
-	# the HR desk tutorials (hr_tours.js = engine, tours/ = what each page says). ?v=: the browser
-	# keeps /assets files 12 hours; raise it when the tours change
-	"/assets/hrms/js/hr_tours.js?v=2026112404",
-	"/assets/hrms/js/tours/payroll.js?v=2026120101",
-	"/assets/hrms/js/tours/hr_setup.js?v=2026112601",
-	"/assets/hrms/js/tours/leaves.js?v=2026112404",
-	"/assets/hrms/js/tours/attendance.js?v=2026112404",
+	# the HR desk tutorials (hr_tours.js = engine, tours/ = what each page says)
+	_asset("js/hr_tours.js"),
+	_asset("js/tours/payroll.js"),
+	_asset("js/tours/hr_setup.js"),
+	_asset("js/tours/leaves.js"),
+	_asset("js/tours/attendance.js"),
 ]
 # drea_desk.css: the Drea Design System on the desk (blue actions, Figtree/Poppins, round buttons).
-# Not bundled, so ?v= must rise when it changes (browsers keep /assets files 12 hours).
 app_include_css = [
 	"hrms.bundle.css",
 	"/assets/hrms/css/vendor/driver.css",
-	"/assets/hrms/css/drea_desk.css?v=2026120203",
+	_asset("css/drea_desk.css"),
 ]
 code_only_modules = {"HR": ["HR Setup"]}
 app_include_icons = ["/assets/hrms/icons/module-icons.svg"]
@@ -71,9 +79,8 @@ website_context = {
 
 # include js, css files in header of web template
 # The sign-in page in the Drea look (owner, 1 Dec 2026); both files act on /login only.
-# Not bundled, so ?v= must rise when they change.
-web_include_css = ["/assets/hrms/css/drea_login.css?v=2026120201"]
-web_include_js = ["/assets/hrms/js/drea_login.js?v=2026120201"]
+web_include_css = [_asset("css/drea_login.css")]
+web_include_js = [_asset("js/drea_login.js")]
 
 # include custom scss in every website theme (without file extension ".scss")
 # website_theme_scss = "hrms/public/scss/website"

@@ -75,6 +75,7 @@
 				["employment_type", __("Employment Type"), __("Types set in HR Settings as without leave allocation (for example interns) get no paid leave; their leave moves their Contract End Date.")],
 				["holiday_list", __("Holiday List"), __("Their days off. Empty: the company's default.")],
 				["default_shift", __("Default Shift"), __("Used on days without a Shift Assignment.")],
+				["work_pattern", __("Work Pattern"), __("Empty: their department's pattern gives their office and home days. Pick one only for someone who works differently, for example always from home.")],
 				["leave_approver", __("Leave Approver"), __("Who approves their leave (unless HR Settings approves by levels, then the department's approvers decide).")],
 				["auto_checkin", __("Automatic Check-in"), __("Ticked: checked in at shift start and out at shift end by itself, every working day. Only HR can change it.")],
 				["bank_ac_no", __("Bank account"), __("For the salary transfer to the bank.")],
@@ -108,6 +109,14 @@
 			fields: [
 				["default_salary_structure", __("Default Salary Structure"), __("New salary assignments for people of this grade start with this structure.")],
 				["default_base_pay", __("Default Base Pay"), __("…and this base.")],
+			],
+		}),
+		"Drea Automation Settings": form({
+			intro: [__("Automations"), __("What Drea HR does by itself each year, and when.")],
+			fields: [
+				["make_next_holiday_list", __("Next year's holiday list"), __("Made on the day set here: Saturdays, Sundays and Indonesia's public holidays, assigned to every company; cuti bersama are days off only if ticked here. Check the list afterwards.")],
+				["give_annual_leave", __("Annual leave"), __("Gives everyone their annual leave quota for the year, after the months of work set here. Next year's quota comes early, so staff can request January leave.")],
+				["shifts_start_on", __("Shifts Start On"), __("The switch day from the old HRIS. From this day everyone gets their team's shifts (Work Pattern) and attendance is marked from check-ins.")],
 			],
 		}),
 		"HR Settings": form({

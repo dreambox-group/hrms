@@ -9,8 +9,8 @@
 //   module's main list's.
 // - Only the Payroll Entry list and form start by themselves, the first time an HR person opens
 //   them ("first time" is a user default, hrms.api.mark_tour_seen); the others from their button.
-// Plain files (hooks.app_include_js), loaded after the desk bundle and driver.js. Raise the ?v= in
-// hooks.py when they change: the browser keeps /assets files 12 hours.
+// Plain files (hooks.app_include_js), loaded after the desk bundle and driver.js; hooks.py adds each
+// file's fingerprint (?v=) by itself.
 (function () {
 	const make = () => window.driver && window.driver.js && window.driver.js.driver;
 	const HR_ROLES = ["HR Manager", "HR User"];
@@ -79,11 +79,15 @@
 
 	// --- builders for the usual shapes ---------------------------------------------------------
 	// a list: what it is, the rows, the filters, the Add button, then "Need this again?"
+	// filters: a text, [title, text], or false for none
 	function list(title, intro, opts = {}) {
+		const filters = Array.isArray(opts.filters)
+			? opts.filters
+			: [__("Find what you need"), opts.filters || __("Type in the boxes above the list to filter it, for example by employee or status.")];
 		return () => [
 			step(null, title, intro),
 			opts.rows && step(list_rows, opts.rows[0], opts.rows[1]),
-			opts.filters !== false && step(list_filters, __("Find what you need"), opts.filters || __("Type in the boxes above the list to filter it, for example by employee or status.")),
+			opts.filters !== false && step(list_filters, filters[0], filters[1]),
 			...(opts.extra || []).map((s) => step(s[0], s[1], s[2])),
 			opts.add && step(add_button, opts.add[0], opts.add[1]),
 			again,
@@ -161,8 +165,10 @@
 	}
 	// A Tutorial button on lists, reports and pages, once drawn. Checked for 10 seconds and put back
 	// if the page clears its toolbar while loading (reports do). Also plays a tour asked for from
-	// the sidebar on another page (pending).
-	let pending = window.location.hash === "#tutorial";
+	// the sidebar on another page (pending: for 15 seconds, so a tour asked for never starts later
+	// on some other page).
+	let pending_until = window.location.hash === "#tutorial" ? Date.now() + 15000 : 0;
+	const pending = () => Date.now() < pending_until;
 	function on_route() {
 		const route = frappe.get_route();
 		let tries = 0;
@@ -171,17 +177,22 @@
 			const now = frappe.get_route();
 			if (now[0] !== route[0] || now[1] !== route[1] || tries > 40) return clearInterval(wait);
 			let page = null;
+			let ready = false;
 			if (route[0] === "List" && TOURS.list[route[1]] && window.cur_list && cur_list.doctype === route[1]) {
 				page = cur_list.page;
+				ready = Boolean(vis(".frappe-list"));
 			} else if (route[0] === "query-report" && TOURS.report[route[1]] && frappe.query_report?.report_name === route[1]) {
 				page = frappe.query_report.page;
+				ready = true;
 			} else if (TOURS.page[route[0]] && route.length === 1) {
 				page = frappe.container?.page?.page;
+				ready = true;
+			} else if (route[0] === "Form" && TOURS.form[route[1]] && window.cur_frm && cur_frm.doctype === route[1]) {
+				ready = true; // a form adds its own Tutorial button (add, below)
 			}
-			if (!page) return;
-			if (!has_tutorial_button()) add_page_button(page, () => current_tour()?.());
-			if (pending && (route[0] !== "List" || vis(".frappe-list"))) {
-				pending = false;
+			if (page && !has_tutorial_button()) add_page_button(page, () => current_tour()?.());
+			if (ready && pending()) {
+				pending_until = 0;
 				if (window.location.hash === "#tutorial") history.replaceState(null, "", window.location.pathname + window.location.search);
 				setTimeout(() => current_tour()?.(), 300);
 			}
@@ -191,7 +202,7 @@
 	// the Payroll Entry list: by itself the first time an HR person opens it
 	function first_payroll_list() {
 		const route = frappe.get_route();
-		if (route[0] !== "List" || route[1] !== "Payroll Entry" || pending || !is_hr() || seen("payroll_list")) return;
+		if (route[0] !== "List" || route[1] !== "Payroll Entry" || pending() || !is_hr() || seen("payroll_list")) return;
 		let tries = 0;
 		const wait = setInterval(() => {
 			tries += 1;
@@ -221,7 +232,7 @@
 		e.stopImmediatePropagation();
 		const play = current_tour();
 		if (play) return play();
-		pending = true;
+		pending_until = Date.now() + 15000;
 		frappe.set_route(href.replace(/^\/desk\//, "").replace(/#tutorial$/, ""));
 	});
 

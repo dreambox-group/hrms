@@ -12,7 +12,7 @@
  * screen without touching Frappe's own files, the same way Drea Finance's vibe-theme.css re-points
  * Tailwind's greys. Steps the guide has no value for are interpolated along the same hue.
  *
- * Loaded as a plain file (hooks.app_include_css); raise its ?v= in hooks.py after a change.
+ * Loaded as a plain file (hooks.app_include_css); hooks.py adds its fingerprint (?v=) by itself.
  * The top bar itself is drawn by public/js/dreambox_brand.js. */
 
 @import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap");

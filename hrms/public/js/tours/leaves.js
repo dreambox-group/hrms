@@ -12,7 +12,7 @@
 				add: [__("Leave for someone"), __("Pick the person, the leave type and the dates; their approvers decide as usual.")],
 			}),
 		"Leave Allocation": list(__("Leave Allocations"),
-			__("How many days of each leave type a person may take, and in which period. Requests are checked against it."), {
+			__("How many days of each leave type a person may take, and in which period. Requests are checked against it. Annual leave is given by itself (Drea Automation Settings)."), {
 				add: [__("Give days"), __("One person, one leave type. For many people at once use <b>Leave Control Panel</b>.")],
 			}),
 		"Leave Policy Assignment": list(__("Leave Policy Assignments"),
@@ -37,7 +37,11 @@
 		"Leave Period": list(__("Leave Periods"), __("The leave year per company, for example 1 Jan–31 Dec."), {
 			add: [__("A new period"), __("The dates and the company; tick Is Active.")],
 		}),
-		"Leave Encashment": list(__("Leave Encashments"), __("Pays out unused leave days, through payroll."), {
+		"Leave Adjustment": list(__("Leave Adjustments"),
+			__("Adds days to, or takes days from, a leave allocation already given, with a reason."), {
+				add: [__("Adjust someone's days"), __("The person, the leave type and the allocation, then Allocate or Reduce and the days. Submit to apply it.")],
+			}),
+		"Leave Encashment": list(__("Leave Encashments"), __("Pays out unused leave days, through payroll. Drea does not pay out leave today; the Leave Encashment pay item is switched off."), {
 			add: [__("Pay out leave"), __("The person, the leave type and the period; the days and amount are worked out.")],
 		}),
 		"Leave Block List": list(__("Leave Block Lists"),
@@ -131,6 +135,16 @@
 				["company", __("Company"), __("Whose leave year.")],
 				["is_active", __("Is Active"), __("Only active periods are used.")],
 			],
+		}),
+		"Leave Adjustment": form({
+			fields: [
+				["employee", __("Employee"), __("Whose days.")],
+				["leave_type", __("Leave Type"), __("Which leave; the allocation it changes (Allocation to Adjust) fills in by itself.")],
+				["adjustment_type", __("Allocate or Reduce"), __("Add days or take days away.")],
+				["leaves_to_adjust", __("Days"), __("How many. Leaves After Adjustment shows the result.")],
+				["reason_for_adjustment", __("Reason"), __("Why, for the record.")],
+			],
+			end: [__("Submit"), __("Submit to change the person's balance.")],
 		}),
 		"Leave Encashment": form({
 			fields: [
