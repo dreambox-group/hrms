@@ -269,12 +269,19 @@ leaveBalance.reload()
 // Employee Types without Leave Allocation: leave moves the contract end date instead of using a balance
 const endDate = createResource({ url: "hrms.api.employee_app.get_end_date_details", auto: true })
 const endDatePreview = createResource({ url: "hrms.api.employee_app.get_end_date_details" })
-const movesEndDate = computed(() => Boolean(endDate.data?.applies))
+// no end date (e.g. freelancers): nothing to move, so their leave reads like any leave without a balance
+const movesEndDate = computed(() => Boolean(endDate.data?.applies && endDate.data?.contract_end_date))
 
 const typeCards = computed(() =>
 	(leaveTypes.data || []).map((name) => {
 		const balance = leaveBalance.data?.[name]
 		const fixed = fixedFor(name)
+		if (fixed && movesEndDate.value)
+			return {
+				name,
+				hint: __("Always exactly {0} · moves your contract end date", [fixedLabel(fixed)]),
+				side: "",
+			}
 		if (fixed) return { name, hint: __("Always exactly {0}", [fixedLabel(fixed)]), side: "" }
 		if (movesEndDate.value) return { name, hint: __("No allocation · moves your contract end date"), side: "" }
 		if (!balance && isUnpaid(name)) return { name, hint: __("Unpaid · deducted from salary"), side: "" }
@@ -476,7 +483,6 @@ const summary = computed(() => {
 	if (!selectedType.value) return { ...grey, line1, line2: __("Choose a leave type to see your balance.") }
 	if (movesEndDate.value) {
 		const blue = { box: "bg-[#F0F7FF]", text: "text-[#0060B9]" }
-		if (!endDate.data.contract_end_date) return { ...grey, line1, line2: __("No contract end date is set yet. Ask HR.") }
 		const after = endDatePreview.data?.end_date_after
 		return {
 			...blue,

@@ -17,9 +17,13 @@
 				}}
 			</span>
 		</template>
-		<span v-else class="text-sm text-gray-700">{{ __("No contract end date is set yet. Ask HR.") }}</span>
+		<span v-else class="text-sm text-gray-700">{{ __("No contract end date") }}</span>
 		<span class="text-[13px] leading-snug text-gray-700">
-			{{ __("No leave allocation: each leave day moves your end date by one working day.") }}
+			{{
+				details.contract_end_date
+					? __("No leave allocation: each leave day moves your end date by one working day.")
+					: __("No leave allocation: your leave needs no balance.")
+			}}
 		</span>
 	</div>
 </template>

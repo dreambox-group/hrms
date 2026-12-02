@@ -8,7 +8,8 @@ total rounded up), and cancelling the leave moves it back.
 
 The end date is always recalculated from two Employee fields, so cancellations and half days can
 never leave it wrong: Original Contract End Date + the approved leave starting on or after Leave
-Counted From. Editing Contract End Date by hand (a renewal) restarts both.
+Counted From. Editing Contract End Date by hand (a renewal) restarts both. Someone with no Contract End
+Date (usually a freelancer) keeps none: their leave moves nothing until HR sets one.
 """
 
 import math
@@ -200,13 +201,15 @@ def validate_employee(doc, method=None):
 		# just became an employee without leave allocation: a fresh start from the end date as it is
 		doc.original_contract_end_date = doc.contract_end_date
 		doc.leave_counted_from = getdate(today())
+	elif end_edited and not tracked_edited:
+		# HR set a new end date by hand (a renewal, or a first end date for someone who had none, e.g. a
+		# freelancer): it becomes the original and counting restarts today, so leave taken while there
+		# was no end date never moves it
+		doc.original_contract_end_date = doc.contract_end_date
+		doc.leave_counted_from = getdate(today())
 	elif not (doc.get("original_contract_end_date") and doc.get("leave_counted_from")):
 		# the two fields were cleared: start again from the end date as it is
 		start_counting(doc)
-	elif end_edited and not tracked_edited:
-		# HR set a new end date by hand (a renewal): it becomes the original, counting restarts today
-		doc.original_contract_end_date = doc.contract_end_date
-		doc.leave_counted_from = getdate(today())
 	elif tracked_edited and doc.original_contract_end_date and not doc.is_new():
 		days = counted_leave_days(doc.name, doc.leave_counted_from or today())
 		doc.contract_end_date = add_working_days(doc.name, doc.original_contract_end_date, days)

@@ -40,14 +40,14 @@ class TestLeaveEndDate(HRMSTestSuite):
 		frappe.set_user("Administrator")
 		set_types_without_allocation([])
 
-	def employee(self, user, employment_type=TYPE, contract_end_date=None):
+	def employee(self, user, employment_type=TYPE, contract_end_date=None, no_end_date=False):
 		name = make_employee(f"{user}@example.com", COMPANY)
 		# a clean slate on every run
 		for doctype in ("Leave Application", "Leave Ledger Entry", "Leave Allocation"):
 			frappe.db.delete(doctype, {"employee": name})
 		doc = frappe.get_doc("Employee", name)
 		doc.employment_type = employment_type
-		doc.contract_end_date = contract_end_date or self.end
+		doc.contract_end_date = None if no_end_date else contract_end_date or self.end
 		doc.original_contract_end_date = None
 		doc.leave_counted_from = None
 		doc.save()
@@ -182,6 +182,41 @@ class TestLeaveEndDate(HRMSTestSuite):
 		set_types_without_allocation([TYPE, OTHER_TYPE])
 		self.assertEqual(getdate(frappe.db.get_value("Employee", employee, "leave_counted_from")), getdate())
 
+	def test_no_end_date_stays_blank(self):
+		"""Freelancers usually have no end date: their leave goes through and the date stays empty."""
+		employee = self.employee("le.blank", no_end_date=True)
+		approve(employee, *working_days_ahead(employee, 3))
+
+		row = frappe.db.get_value(
+			"Employee", employee, ["contract_end_date", "original_contract_end_date"], as_dict=True
+		)
+		self.assertIsNone(row.contract_end_date)
+		self.assertIsNone(row.original_contract_end_date)
+		self.assertFalse(
+			frappe.db.exists(
+				"Comment", {"reference_name": employee, "content": ("like", "Contract end moved%")}
+			)
+		)
+		details = end_date_details(employee, 2)
+		self.assertTrue(details.applies)
+		self.assertIsNone(details.contract_end_date)
+		self.assertIsNone(details.get("end_date_after"))
+
+	def test_first_end_date_ignores_leave_taken_without_one(self):
+		employee = self.employee("le.first", no_end_date=True)
+		# counting started long ago, and leave was taken while there was no end date
+		frappe.db.set_value("Employee", employee, "leave_counted_from", add_days(getdate(), -60))
+		approve(employee, *working_days_from(employee, add_days(getdate(), -30), 2))
+
+		doc = frappe.get_doc("Employee", employee)
+		doc.contract_end_date = self.end
+		doc.save()
+		self.assertEqual(getdate(doc.original_contract_end_date), self.end)
+		self.assertEqual(getdate(doc.leave_counted_from), getdate())
+
+		approve(employee, *working_days_ahead(employee, 1))
+		self.assertEqual(contract_end(employee), add_working_days(employee, self.end, 1))
+
 	def test_only_hr_changes_the_fields(self):
 		employee = self.employee("le.self")
 		frappe.set_user("le.self@example.com")
@@ -211,7 +246,11 @@ def holidays(employee, start, end):
 
 def working_days_ahead(employee, count):
 	"""The first and last of `count` working days starting next week (no holidays in between)."""
-	start = add_days(getdate(), 7)
+	return working_days_from(employee, add_days(getdate(), 7), count)
+
+
+def working_days_from(employee, start, count):
+	"""The first and last of `count` working days from `start` (no holidays in between)."""
 	off = holidays(employee, start, add_days(start, 60))
 	days = []
 	date = start
