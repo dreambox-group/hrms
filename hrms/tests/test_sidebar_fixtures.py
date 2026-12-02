@@ -138,3 +138,79 @@ class TestTheModulesResolveToTheirShippedArrangement(IntegrationTestCase):
 		for module in SIDEBAR_SHELLS:
 			with self.subTest(module=module):
 				self.assertIsNotNone(resolve_sidebar(SIDEBAR_SHELLS[module], "Administrator").landing)
+
+
+#: Accounting entries the Expenses menu links to for convenience. They are ERPNext's accounting
+#: documents, so a link to one with no menu of its own opens in Accounting, where they live.
+OPEN_IN_ACCOUNTING = {
+	("DocType", "Journal Entry"),
+	("DocType", "Payment Entry"),
+	("Report", "Accounts Payable"),
+	("Report", "Accounts Receivable"),
+	("Report", "General Ledger"),
+}
+
+
+def canonical_shells(user: str = "Administrator") -> tuple[dict, dict]:
+	"""The boot's own answer to "which menu does a link to this open in", for `user`."""
+	from frappe.boot import build_entity_module_map, get_module_sidebars
+	from frappe.desk.desk_views import DeskViews
+	from frappe.desk.doctype.sidebar.sidebar import build_canonical_shells
+
+	frappe.set_user(user)
+	try:
+		desk_views = DeskViews()
+		desk_views.build_entities()
+		sidebars = get_module_sidebars()
+		canonical, _home = build_canonical_shells(sidebars, build_entity_module_map(sidebars), desk_views)
+	finally:
+		frappe.set_user("Administrator")
+	return canonical, sidebars
+
+
+class TestMenuLinksOpenInDreaMenus(IntegrationTestCase):
+	"""A link that names no menu (a link field, a notification, a to-do, a server-built URL) opens
+	in the entity's default menu. For ERPNext's own doctypes that is ERPNext's (Holiday List and
+	Company went to Setup, with Selling, Buying and Stock in the rail; owner, 2 Dec 2026), so each
+	link Drea's menus show claims its entity with `is_default_module`."""
+
+	def test_every_link_in_drea_menus_opens_in_a_drea_menu(self):
+		canonical, sidebars = canonical_shells()
+		drea = {shell for shell, sidebar in sidebars.items() if sidebar.get("app") == "hrms"}
+		for shell in sorted(drea):
+			for item in sidebars[shell]["items"]:
+				kind, name = item.get("link_type"), item.get("link_to")
+				if item.get("type") != "Link" or kind not in canonical or not name:
+					continue  # section breaks, URLs and workspaces (home pages) are not in the map
+				if (kind, name) in OPEN_IN_ACCOUNTING:
+					continue
+				if kind == "DocType" and not frappe.db.exists("DocType", name):
+					continue  # an app this site doesn't have (DFP External Storage is production's)
+				with self.subTest(menu=shell, link=name):
+					opens_in = canonical[kind].get(name)
+					self.assertIn(opens_in, drea, f"{name} opens in {opens_in}")
+					listing = [s for s in drea if any(i.get("link_to") == name for i in sidebars[s]["items"])]
+					self.assertIn(opens_in, listing)
+
+	def test_holidays_open_in_leaves(self):
+		canonical, sidebars = canonical_shells()
+		leaves = [item["label"] for item in sidebars["Leaves"]["items"]]
+		self.assertIn("Holiday List Assignment", leaves)
+		self.assertEqual(leaves.index("Holiday List Assignment"), leaves.index("Holiday List") + 1)
+		for doctype in ("Holiday List", "Holiday List Assignment"):
+			self.assertEqual(canonical["DocType"][doctype], "Leaves")
+		for doctype in ("Company", "Branch", "Department", "Designation"):
+			self.assertEqual(canonical["DocType"][doctype], "HR Setup")
+
+	def test_hr_manager_gets_the_same_menus(self):
+		"""The map is per user, filtered by what they can see, so it is asked as HR too."""
+		user = "hr.menus@example.com"
+		if not frappe.db.exists("User", user):
+			frappe.get_doc(
+				{"doctype": "User", "email": user, "first_name": "HR Menus", "send_welcome_email": 0}
+			).insert(ignore_permissions=True)
+		frappe.get_doc("User", user).add_roles("HR Manager", "HR User")
+		canonical, _sidebars = canonical_shells(user)
+		self.assertEqual(canonical["DocType"]["Holiday List"], "Leaves")
+		self.assertEqual(canonical["DocType"]["Holiday List Assignment"], "Leaves")
+		self.assertEqual(canonical["DocType"]["Department"], "HR Setup")
