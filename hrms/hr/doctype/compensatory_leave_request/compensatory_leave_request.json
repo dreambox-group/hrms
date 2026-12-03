@@ -159,7 +159,7 @@
  "icon": "calendar-plus-2",
  "is_submittable": 1,
  "links": [],
- "modified": "2026-10-26 10:00:00.000000",
+ "modified": "2026-12-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Compensatory Leave Request",
@@ -178,6 +178,7 @@
    "write": 1
   },
   {
+   "amend": 1,
    "cancel": 1,
    "create": 1,
    "delete": 1,
@@ -192,6 +193,8 @@
    "write": 1
   },
   {
+   "amend": 1,
+   "cancel": 1,
    "create": 1,
    "delete": 1,
    "email": 1,

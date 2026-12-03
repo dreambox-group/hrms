@@ -38,12 +38,12 @@
 						type="search"
 						:placeholder="__('Search by name')"
 						:aria-label="__('Search by name')"
-						class="min-h-[44px] flex-1 rounded border border-[#C3C6D4] bg-white px-3.5 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
+						class="min-h-[44px] flex-1 rounded border border-control bg-white px-3.5 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
 					/>
 					<select
 						v-model="department"
 						:aria-label="__('Department')"
-						class="min-h-[44px] rounded border border-[#C3C6D4] bg-white px-3.5 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600 sm:w-[260px]"
+						class="min-h-[44px] rounded border border-control bg-white px-3.5 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600 sm:w-[260px]"
 					>
 						<option value="">{{ __("All departments") }}</option>
 						<option v-for="name in departments" :key="name" :value="name">{{ name }}</option>
@@ -169,7 +169,7 @@
 
 				<div
 					v-if="roster.fetched && !shownRows.length"
-					class="rounded-xl border border-dashed border-[#C3C6D4] p-6 text-center text-sm text-gray-700"
+					class="rounded-xl border border-dashed border-line p-6 text-center text-sm text-gray-700"
 				>
 					{{ __("Nobody matches.") }}
 				</div>
@@ -280,7 +280,7 @@ const hours = (shift) => {
 function cell(day) {
 	if (day.on_leave) return { label: __("Leave"), classes: "bg-[#F0F7FF] text-[#0060B9]", title: __("On leave") }
 	if (day.holiday) return { label: __("Holiday"), sub: day.holiday, classes: "bg-[#ECEDF5] text-[#323338]", title: day.holiday }
-	if (day.day_off) return { label: __("Off"), classes: "bg-[#F6F7FB] text-[#9699A6]", title: __("Day off") }
+	if (day.day_off) return { label: __("Off"), classes: "bg-[#F6F7FB] text-gray-500", title: __("Day off") }
 	if (day.shift)
 		return {
 			label: day.shift,

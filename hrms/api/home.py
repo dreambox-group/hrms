@@ -24,7 +24,7 @@ from hrms.hr.doctype.leave_application.leave_documents import (
 	get_leave_attachments,
 	get_missing_documents_for,
 )
-from hrms.hr.doctype.leave_application.leave_end_date import end_date_details
+from hrms.hr.doctype.leave_application.leave_end_date import end_date_details, get_types_without_allocation
 from hrms.hr.doctype.shift_assignment.shift_assignment import get_employee_shift
 from hrms.hr.penalties import get_penalties
 from hrms.hr.supervisors import get_supervised_departments, get_team
@@ -168,13 +168,34 @@ def get_leave_approvals(user: str) -> list[dict]:
 
 	attachments = get_leave_attachments([a.name for a in applications])
 	set_leave_labels(applications)
+	# only Employee Types without Leave Allocation have an end date to show: found for everyone in
+	# two queries, so the other requests ask nothing more (3 Dec 2026)
+	types_without_allocation = get_types_without_allocation() if applications else set()
+	with_end_date = {
+		name
+		for name, employment_type in (
+			frappe.get_all(
+				"Employee",
+				filters={"name": ("in", list({a.employee for a in applications}))},
+				fields=["name", "employment_type"],
+				as_list=True,
+			)
+			if types_without_allocation
+			else []
+		)
+		if employment_type in types_without_allocation
+	}
 	for application in applications:
 		application.approvers = approvers.get(application.name, [])
 		application.progress = get_approval_progress(application)
 		application.attachments = attachments.get(application.name, [])
 		application.document_missing = bool(application.document_required and not application.attachments)
 		# Employee Types without Leave Allocation: where approving puts their end date
-		end_date = end_date_details(application.employee, application.total_leave_days)
+		end_date = (
+			end_date_details(application.employee, application.total_leave_days)
+			if application.employee in with_end_date
+			else None
+		)
 		application.end_date_after = end_date.get("end_date_after") if end_date else None
 	return applications
 

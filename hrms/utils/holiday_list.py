@@ -274,6 +274,27 @@ def get_holiday_list_for_employee(
 	return assignment.holiday_list
 
 
+def get_holiday_lists_for_employees(employees: list[str], as_on: date | str | None = None) -> dict[str, str]:
+	"""{employee: holiday list}, like get_holiday_list_for_employee(employee, raise_exception=False,
+	as_on=as_on) for each, in two queries instead of two per person (Drea, 3 Dec 2026: production's
+	database answers each query in ~20 ms). People without a list are left out."""
+	if not employees:
+		return {}
+
+	as_on = getdate(as_on)
+	companies = dict(
+		frappe.get_all("Employee", filters={"name": ("in", employees)}, fields=["name", "company"], as_list=True)
+	)
+	assignments = get_holiday_list_assignments([*employees, *set(companies.values())])
+	holiday_lists = {}
+	for employee in employees:
+		if assignment := resolve_holiday_list_assignment(
+			assignments.get(employee, []), assignments.get(companies.get(employee), []), as_on
+		):
+			holiday_lists[employee] = assignment.holiday_list
+	return holiday_lists
+
+
 def throw_no_holiday_list_assigned(employee: str, company: str, as_on: date):
 	frappe.throw(
 		_(

@@ -43,6 +43,9 @@
 			__("Amounts for one month on top of the structure: an incentive, THR, a bonus. Not late penalties: the slip works those out from late check-ins."), {
 				rows: [__("This month's extras"), __("A <b>submitted</b> row is picked up by the Payroll Entry whose dates cover its Payroll Date. A draft is ignored.")],
 				filters: [__("Find a person or a component"), __("Filter by Employee or Salary Component.")],
+				extra: [
+					[null, __("Already paid?"), __("A row that a submitted salary slip already pays can't be cancelled: cancel that slip first, or leave the row and correct it next month.")],
+				],
 				add: [__("Add one"), __("Enter it <b>before</b> making the month's slips. Already made? Make the slips again from the Payroll Entry.")],
 			}),
 		"Salary Withholding": list(__("Salary Withholding"),

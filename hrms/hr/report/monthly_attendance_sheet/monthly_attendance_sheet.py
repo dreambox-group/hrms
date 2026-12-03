@@ -12,7 +12,7 @@ from pypika.terms import Criterion
 import frappe
 from frappe import _
 from frappe.query_builder import Case
-from frappe.query_builder.functions import Coalesce, Count, Extract, Sum
+from frappe.query_builder.functions import Extract
 from frappe.utils import add_days, cint, cstr, formatdate, getdate
 from frappe.utils.nestedset import get_descendants_of
 
@@ -459,21 +459,29 @@ def get_rows(
 	employee_details: dict, filters: Filters, employee_holiday_map: dict, attendance_map: dict
 ) -> list[dict]:
 	records = []
+	if filters.summarized_view:
+		# Drea (3 Dec 2026): everyone's attendance is read once, not four queries per person (production's
+		# database answers each in ~20 ms), and the zero columns are worked out once, not per person
+		attendance_rows = get_attendance_rows_for_summary(list(employee_details), filters)
+		defaults = {}
+		set_defaults_for_summarized_view(filters, defaults)
+
 	for employee, details in employee_details.items():
 		holidays = employee_holiday_map.get(employee, [])
 
 		if filters.summarized_view:
+			rows = attendance_rows.get(employee, [])
 			attendance = get_attendance_status_for_summarized_view(
-				employee, filters, holidays, details.joined_in_current_period, details.joined_date
+				employee, filters, holidays, details.joined_in_current_period, details.joined_date, rows
 			)
 			if not attendance:
 				continue
 
-			leave_summary = get_leave_summary(employee, filters)
-			entry_exits_summary = get_entry_exits_summary(employee, filters)
+			leave_summary = get_leave_summary(employee, filters, rows)
+			entry_exits_summary = get_entry_exits_summary(employee, filters, rows)
 
 			row = {"employee": employee, "employee_name": details.employee_name}
-			set_defaults_for_summarized_view(filters, row)
+			row.update(defaults)
 			row.update(attendance)
 			row.update(leave_summary)
 			row.update(entry_exits_summary)
@@ -503,12 +511,17 @@ def set_defaults_for_summarized_view(filters, row):
 
 
 def get_attendance_status_for_summarized_view(
-	employee: str, filters: Filters, holidays: list, joined_in_current_period: int, joined_date: int
+	employee: str,
+	filters: Filters,
+	holidays: list,
+	joined_in_current_period: int,
+	joined_date: int,
+	rows: list[dict] | None = None,
 ) -> dict:
 	"""Returns dict of attendance status for employee like
 	{'total_present': 1.5, 'total_leaves': 0.5, 'total_absent': 13.5, 'total_holidays': 8, 'unmarked_days': 5}
 	"""
-	summary, attendance_days = get_attendance_summary_and_days(employee, filters)
+	summary, attendance_days = get_attendance_summary_and_days(employee, filters, rows)
 	if not any(summary.values()):
 		return {}
 
@@ -537,90 +550,80 @@ def get_attendance_status_for_summarized_view(
 	}
 
 
-def get_attendance_summary_and_days(employee: str, filters: Filters) -> tuple[dict, list]:
+def get_attendance_rows_for_summary(employees: list[str], filters: Filters) -> dict[str, list[dict]]:
+	"""{employee: their submitted attendance in the period}, in one query. The summarized view's sums below
+	run on these rows; they used to be four queries per person (Drea, 3 Dec 2026)."""
 	Attendance = frappe.qb.DocType("Attendance")
-
-	present_case = (
-		frappe.qb.terms.Case()
-		.when(((Attendance.status == "Present") | (Attendance.status == "Work From Home")), 1)
-		.else_(0)
-	)
-	sum_present = Sum(present_case).as_("total_present")
-
-	absent_case = frappe.qb.terms.Case().when(Attendance.status == "Absent", 1).else_(0)
-	sum_absent = Sum(absent_case).as_("total_absent")
-
-	leave_case = frappe.qb.terms.Case().when(Attendance.status == "On Leave", 1).else_(0)
-	sum_leave = Sum(leave_case).as_("total_leaves")
-
-	leave_application_condition = Coalesce(Attendance.leave_application, "") != ""
-
-	# the leave portion of a Half Day only counts as leave when an approved Leave Application
-	# backs it; otherwise it reflects hours actually worked and counts as present
-	half_day_leave_case = (
-		frappe.qb.terms.Case()
-		.when(((Attendance.status == "Half Day") & leave_application_condition), 0.5)
-		.else_(0)
-	)
-	sum_half_day_leave = Sum(half_day_leave_case).as_("total_half_day_leave")
-
-	half_day_worked_case = (
-		frappe.qb.terms.Case()
-		.when(((Attendance.status == "Half Day") & leave_application_condition), 0)
-		.when(Attendance.status == "Half Day", 0.5)
-		.else_(0)
-	)
-	sum_half_day_worked = Sum(half_day_worked_case).as_("total_half_day_worked")
-
-	half_day_absent_case = (
-		frappe.qb.terms.Case()
-		.when(((Attendance.status == "Half Day") & (Attendance.half_day_status == "Absent")), 0.5)
-		.else_(0)
-	)
-	sum_half_day_absent = Sum(half_day_absent_case).as_("total_half_day_absent")
-
-	half_day_present_case = (
-		frappe.qb.terms.Case()
-		.when(((Attendance.status == "Half Day") & (Attendance.half_day_status == "Absent")), 0)
-		.when(Attendance.status == "Half Day", 0.5)
-		.else_(0)
-	)
-	sum_half_day_present = Sum(half_day_present_case).as_("total_half_day_present")
-
-	attendance_date_condition = get_date_condition(Attendance.attendance_date, filters)
-
-	summary = (
+	rows = (
 		frappe.qb.from_(Attendance)
 		.select(
-			sum_present,
-			sum_absent,
-			sum_leave,
-			sum_half_day_leave,
-			sum_half_day_worked,
-			sum_half_day_present,
-			sum_half_day_absent,
+			Attendance.employee,
+			Attendance.attendance_date,
+			Attendance.status,
+			Attendance.half_day_status,
+			Attendance.leave_application,
+			Attendance.leave_type,
+			Attendance.late_entry,
+			Attendance.early_exit,
 		)
 		.where(
 			(Attendance.docstatus == 1)
-			& (Attendance.employee == employee)
+			& (Attendance.employee.isin(employees or [""]))
 			& (Attendance.company.isin(filters.companies))
-			& (attendance_date_condition)
+			& (get_date_condition(Attendance.attendance_date, filters))
 		)
 	).run(as_dict=True)
 
-	days = (
-		frappe.qb.from_(Attendance)
-		.select(Attendance.attendance_date)
-		.distinct()
-		.where(
-			(Attendance.docstatus == 1)
-			& (Attendance.employee == employee)
-			& (Attendance.company.isin(filters.companies))
-			& (attendance_date_condition)
-		)
-	).run(pluck=True)
+	by_employee = {}
+	for row in rows:
+		by_employee.setdefault(row.employee, []).append(row)
+	return by_employee
 
-	return summary[0], days
+
+def get_attendance_summary_and_days(
+	employee: str, filters: Filters, rows: list[dict] | None = None
+) -> tuple[dict, list]:
+	"""The query's sums, on the employee's rows: present (and Work From Home), absent and on leave days;
+	the leave part of a Half Day counts as leave only when an approved Leave Application backs it,
+	otherwise it reflects hours actually worked and counts as present. Like SQL's SUM, no rows give None."""
+	if rows is None:
+		rows = get_attendance_rows_for_summary([employee], filters).get(employee, [])
+
+	keys = (
+		"total_present",
+		"total_absent",
+		"total_leaves",
+		"total_half_day_leave",
+		"total_half_day_worked",
+		"total_half_day_present",
+		"total_half_day_absent",
+	)
+	if not rows:
+		return frappe._dict.fromkeys(keys), []
+
+	summary = frappe._dict(
+		total_present=0, total_absent=0, total_leaves=0,
+		total_half_day_leave=0.0, total_half_day_worked=0.0,
+		total_half_day_present=0.0, total_half_day_absent=0.0,
+	)  # fmt: skip
+	for row in rows:
+		if row.status in ("Present", "Work From Home"):
+			summary.total_present += 1
+		elif row.status == "Absent":
+			summary.total_absent += 1
+		elif row.status == "On Leave":
+			summary.total_leaves += 1
+		elif row.status == "Half Day":
+			if row.leave_application:
+				summary.total_half_day_leave += 0.5
+			else:
+				summary.total_half_day_worked += 0.5
+			if row.half_day_status == "Absent":
+				summary.total_half_day_absent += 0.5
+			else:
+				summary.total_half_day_present += 0.5
+
+	return summary, list({row.attendance_date for row in rows})
 
 
 def get_attendance_status_for_detailed_view(
@@ -670,63 +673,35 @@ def get_holiday_status(holiday_date: date, holidays: list) -> str:
 	return status
 
 
-def get_leave_summary(employee: str, filters: Filters) -> dict[str, float]:
+def get_leave_summary(employee: str, filters: Filters, rows: list[dict] | None = None) -> dict[str, float]:
 	"""Returns a dict of leave type and corresponding leaves taken by employee like:
 	{'leave_without_pay': 1.0, 'sick_leave': 2.0}
+	Every row with a leave type counts, a Half Day as 0.5 (the query's rule, on the employee's rows).
 	"""
-	Attendance = frappe.qb.DocType("Attendance")
-	day_case = frappe.qb.terms.Case().when(Attendance.status == "Half Day", 0.5).else_(1)
-	sum_leave_days = Sum(day_case).as_("leave_days")
-
-	attendance_date_condition = get_date_condition(Attendance.attendance_date, filters)
-
-	leave_details = (
-		frappe.qb.from_(Attendance)
-		.select(Attendance.leave_type, sum_leave_days)
-		.where(
-			(Attendance.employee == employee)
-			& (Attendance.docstatus == 1)
-			& (Attendance.company.isin(filters.companies))
-			& ((Attendance.leave_type.isnotnull()) | (Attendance.leave_type != ""))
-			& (attendance_date_condition)
-		)
-		.groupby(Attendance.leave_type)
-	).run(as_dict=True)
+	if rows is None:
+		rows = get_attendance_rows_for_summary([employee], filters).get(employee, [])
 
 	leaves = {}
-	for d in leave_details:
-		leave_type = frappe.scrub(d.leave_type)
-		leaves[leave_type] = d.leave_days
+	for row in rows:
+		if row.leave_type is None:
+			continue
+		leave_type = frappe.scrub(row.leave_type)
+		leaves[leave_type] = leaves.get(leave_type, 0.0) + (0.5 if row.status == "Half Day" else 1.0)
 
 	return leaves
 
 
-def get_entry_exits_summary(employee: str, filters: Filters) -> dict[str, float]:
+def get_entry_exits_summary(employee: str, filters: Filters, rows: list[dict] | None = None) -> dict[str, float]:
 	"""Returns total late entries and total early exits for employee like:
 	{'total_late_entries': 5, 'total_early_exits': 2}
 	"""
-	Attendance = frappe.qb.DocType("Attendance")
+	if rows is None:
+		rows = get_attendance_rows_for_summary([employee], filters).get(employee, [])
 
-	late_entry_case = frappe.qb.terms.Case().when(Attendance.late_entry == "1", "1")
-	count_late_entries = Count(late_entry_case).as_("total_late_entries")
-
-	early_exit_case = frappe.qb.terms.Case().when(Attendance.early_exit == "1", "1")
-	count_early_exits = Count(early_exit_case).as_("total_early_exits")
-
-	attendance_date_condition = get_date_condition(Attendance.attendance_date, filters)
-
-	entry_exits = (
-		frappe.qb.from_(Attendance)
-		.select(count_late_entries, count_early_exits)
-		.where(
-			(Attendance.docstatus == 1)
-			& (Attendance.employee == employee)
-			& (Attendance.company.isin(filters.companies))
-			& (attendance_date_condition)
-		)
-	).run(as_dict=True)
-
-	return entry_exits[0]
+	return frappe._dict(
+		total_late_entries=sum(1 for row in rows if cint(row.late_entry) == 1),
+		total_early_exits=sum(1 for row in rows if cint(row.early_exit) == 1),
+	)
 
 
 @frappe.whitelist()

@@ -2,12 +2,11 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, date_diff
 
-from erpnext.setup.doctype.employee.employee import get_holiday_list_for_employee
-
 from hrms.hr.doctype.shift_assignment.shift_assignment import ShiftAssignment
 from hrms.hr.doctype.shift_assignment_tool.shift_assignment_tool import create_shift_assignment
 from hrms.hr.doctype.shift_schedule.shift_schedule import get_or_insert_shift_schedule
 from hrms.telemetry import capture
+from hrms.utils.holiday_list import get_holiday_lists_for_employees
 
 ALLOWED_EMPLOYEE_FILTERS = {
 	"status",
@@ -272,10 +271,11 @@ def get_holidays(month_start: str, month_end: str, employee_filters: dict[str, s
 	holidays = {}
 	holiday_lists = {}
 
-	for employee in frappe.get_list("Employee", filters=employee_filters, pluck="name"):
-		if not (
-			holiday_list := get_holiday_list_for_employee(employee, raise_exception=False, as_on=month_end)
-		):
+	employees = frappe.get_list("Employee", filters=employee_filters, pluck="name")
+	# Drea (3 Dec 2026): everyone's list in two queries, not two per person
+	lists_of = get_holiday_lists_for_employees(employees, as_on=month_end)
+	for employee in employees:
+		if not (holiday_list := lists_of.get(employee)):
 			continue
 		if holiday_list not in holiday_lists:
 			holiday_lists[holiday_list] = frappe.get_all(

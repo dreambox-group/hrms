@@ -5,14 +5,20 @@
 
 Earnings are shown at their full amount, and the pay lost to absent days and leave without
 pay is shown as a deduction instead, so the slip reads as earnings - deductions = net pay.
-Company-paid BPJS (the slip's Employer Contributions) is listed under both Earnings and
-Deductions, so it shows without changing net pay. Tax (e.g. PPh 21) is a deduction component.
-Components at 0 are listed with the amount left blank.
+Late days, absent days and unpaid leave are always listed, with the days and the amount, whether
+the cut comes from earnings that depend on payment days or from the Late Penalty and Unpaid
+Leave components (owner, 27 Nov 2026).
+
+What the company pays on top (the slip's Employer Contributions: BPJS and PPh 21; owner, 27 Nov
+2026) is in its own box under Net Pay, never in Earnings or Deductions: it is not taken from pay
+(owner, 3 Dec 2026). Components at 0 are listed with the amount left blank.
+
+No bank account on the slip (owner, 3 Dec 2026). The pay period's dates and the pay date are.
 """
 
 import frappe
 from frappe import _
-from frappe.utils import flt, formatdate
+from frappe.utils import flt, formatdate, getdate
 
 
 def get_salary_slip_print_data(doc) -> dict:
@@ -26,31 +32,62 @@ def get_salary_slip_print_data(doc) -> dict:
 				amount = full
 		earnings.append(line(row.salary_component, amount))
 
-	contributions = [line(row.salary_component, row.amount) for row in counted(doc.get("employer_contributions"))]
-	earnings += contributions
-
-	deductions = list(contributions)
+	deductions = []
 	attendance = attendance_deductions(doc, flt(lost, 0))
+	unpaid = 0.0
 	for row in counted(doc.deductions):
-		if "late_entry_days" in (row.formula or ""):
+		formula = row.formula or ""
+		if "late_entry_days" in formula:
 			attendance[0]["amount"] += flt(row.amount)
-			continue
-		deductions.append(line(row.salary_component, row.amount))
+		elif "absent_days" in formula or "leave_without_pay" in formula:
+			unpaid += flt(row.amount)
+		else:
+			deductions.append(line(row.salary_component, row.amount))
+	add_unpaid_cut(attendance, doc, unpaid)
 	if flt(doc.get("total_loan_repayment")):
 		deductions.append(line(_("Loan Repayment"), doc.total_loan_repayment))
 	deductions += attendance
 
+	company_paid = [
+		line(row.salary_component, row.amount) for row in counted(doc.get("employer_contributions"))
+	]
+
 	rounded = not frappe.db.get_single_value("Payroll Settings", "disable_rounded_total")
 	return {
 		"company": get_company_info(doc.company),
-		"period": formatdate(doc.posting_date, "MMMM yyyy"),
+		"employer": doc.company,
+		"period": formatdate(doc.end_date or doc.posting_date, "MMMM yyyy"),
+		"period_dates": period_dates(doc.start_date, doc.end_date),
+		"pay_date": formatdate(doc.posting_date, "d MMM yyyy"),
 		"department": strip_abbr(doc.department, doc.company),
 		"earnings": earnings,
 		"deductions": deductions,
 		"total_earnings": sum(r["amount"] for r in earnings),
 		"total_deductions": sum(r["amount"] for r in deductions),
 		"net_pay": flt(doc.rounded_total if rounded and doc.rounded_total else doc.net_pay),
+		"company_paid": company_paid,
+		"total_company_paid": sum(r["amount"] for r in company_paid),
 	}
+
+
+def add_unpaid_cut(attendance, doc, amount):
+	"""The Unpaid Leave component takes a day's pay for each absent day and day of leave without
+	pay; split it over the Absent Days and Unpaid Leave rows by their days, in whole rupiah."""
+	if not amount:
+		return
+	absent, lwp = flt(doc.absent_days), flt(doc.leave_without_pay)
+	absent_amount = flt(amount * absent / (absent + lwp), 0) if absent + lwp else 0
+	attendance[1]["amount"] += absent_amount
+	attendance[2]["amount"] += amount - absent_amount
+
+
+def period_dates(start, end) -> str:
+	"""19 Oct - 18 Nov 2026; 19 Dec 2026 - 18 Jan 2027 across a year."""
+	if not (start and end):
+		return ""
+	start, end = getdate(start), getdate(end)
+	first = formatdate(start, "d MMM" if start.year == end.year else "d MMM yyyy")
+	return f"{first} \u2013 {formatdate(end, 'd MMM yyyy')}"
 
 
 def line(component, amount) -> dict:

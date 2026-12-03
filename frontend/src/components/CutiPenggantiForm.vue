@@ -46,7 +46,7 @@
 								picked.includes(cell.date)
 									? 'bg-brand-600 font-bold text-white'
 									: cell.disabled
-										? 'text-gray-400'
+										? 'text-gray-500'
 										: 'bg-[#ECEDF5] font-semibold text-ink hover:bg-gray-200',
 							]"
 							@click="toggle(cell.date)"
@@ -76,7 +76,7 @@
 					v-model="reason"
 					rows="3"
 					:placeholder="__('e.g. Event setup on Saturday and Sunday for client X')"
-					class="rounded border border-[#C3C6D4] px-3.5 py-3 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
+					class="rounded border border-control px-3.5 py-3 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
 				></textarea>
 			</div>
 

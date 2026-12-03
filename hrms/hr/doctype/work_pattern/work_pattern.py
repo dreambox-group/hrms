@@ -126,19 +126,35 @@ def make_schedule(base: str, shift_type: str, days: list[str]) -> str:
 # --- who follows which pattern ---------------------------------------------------------------------------
 
 
-def pattern_of(employee: frappe._dict) -> str | None:
-	"""The employee's own Work Pattern, otherwise the one covering their department or the nearest one above."""
+def pattern_of(employee: frappe._dict, tree: tuple[dict, dict] | None = None) -> str | None:
+	"""The employee's own Work Pattern, otherwise the one covering their department or the nearest one above.
+	For many people, pass department_tree() once: the walk then asks the database nothing."""
 	if employee.get("work_pattern"):
 		return employee.work_pattern
-	department = employee.department
-	while department:
-		pattern = frappe.db.get_value(
-			"Work Pattern Department", {"department": department, "parenttype": "Work Pattern"}, "parent"
-		)
-		if pattern:
+	patterns, parents = tree or department_tree()
+	department, seen = employee.department, set()
+	while department and department not in seen:
+		seen.add(department)
+		if pattern := patterns.get(department):
 			return pattern
-		department = frappe.db.get_value("Department", department, "parent_department")
+		department = parents.get(department)
 	return None
+
+
+def department_tree() -> tuple[dict, dict]:
+	"""({department: the Work Pattern covering it}, {department: its parent}) in two queries.
+	A department in two patterns gets the newest one's, as a lookup of the department would."""
+	patterns = dict(
+		frappe.get_all(
+			"Work Pattern Department",
+			filters={"parenttype": "Work Pattern"},
+			fields=["department", "parent"],
+			order_by="creation asc",
+			as_list=True,
+		)
+	)
+	parents = dict(frappe.get_all("Department", fields=["name", "parent_department"], as_list=True))
+	return patterns, parents
 
 
 def any_pattern() -> bool:
@@ -342,10 +358,11 @@ def get_uncovered() -> list[dict]:
 
 def employees_without_pattern() -> list[str]:
 	"""Active employees no pattern covers: they get no shifts (shown on the Work Pattern list)."""
+	tree = department_tree()
 	return [
 		emp.name
 		for emp in frappe.get_all(
 			"Employee", filters={"status": "Active"}, fields=["name", "department", "work_pattern"]
 		)
-		if not pattern_of(emp)
+		if not pattern_of(emp, tree)
 	]

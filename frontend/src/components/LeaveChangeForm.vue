@@ -91,7 +91,7 @@
 				v-model="reason"
 				rows="3"
 				:placeholder="__('e.g. The family event moved to the next week')"
-				class="rounded border border-[#C3C6D4] px-3.5 py-3 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
+				class="rounded border border-control px-3.5 py-3 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
 			></textarea>
 		</div>
 

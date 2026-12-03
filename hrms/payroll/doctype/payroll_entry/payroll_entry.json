@@ -341,7 +341,7 @@
    "link_fieldname": "payroll_entry"
   }
  ],
- "modified": "2026-10-05 15:00:00.000000",
+ "modified": "2026-12-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Payroll",
  "name": "Payroll Entry",
@@ -349,6 +349,7 @@
  "owner": "Administrator",
  "permissions": [
   {
+   "amend": 1,
    "cancel": 1,
    "create": 1,
    "delete": 1,

@@ -286,14 +286,16 @@ class LeaveLedger:
 			cf_taken = -allocation.unused_leaves
 		return new_taken, cf_taken
 
-	def balance_on(self, employee, leave_type, date) -> float:
-		"""get_leave_balance_on(employee, leave_type, date): the balance the report shows. The report
-		lists only people the user may see, so Frappe's per-person access check isn't repeated."""
-		to_date = nowdate()
+	def balance_on(self, employee, leave_type, date, to_date=None, consider_all=False) -> float:
+		"""get_leave_balance_on(employee, leave_type, date, to_date, consider_all_leaves_in_the_allocation_period):
+		the balance the reports show. They list only people the user may see, so Frappe's per-person
+		access check isn't repeated."""
+		to_date = to_date or nowdate()
 		allocation = self.allocation_records(employee, date, leave_type)
+		end_date = allocation.to_date if (allocation and consider_all) else date
 		cf_expiry = self.cf_expiry(employee, leave_type, to_date, allocation.from_date)
-		leaves_taken = self.leaves_for_period(employee, leave_type, allocation.from_date, date)
-		manually_expired = self.manually_expired(employee, leave_type, allocation.from_date, date)
+		leaves_taken = self.leaves_for_period(employee, leave_type, allocation.from_date, end_date)
+		manually_expired = self.manually_expired(employee, leave_type, allocation.from_date, end_date)
 
 		if cf_expiry and allocation.unused_leaves:
 			# get_remaining_leaves asks get_new_and_cf_leaves_taken itself: give it the answer

@@ -48,6 +48,8 @@ app_include_js = [
 	_asset("js/drea_errors.js"),
 	# lists: the ID first, and no Actions Drea doesn't use (owner, 1 Dec 2026)
 	_asset("js/drea_list.js"),
+	# lists go page by page (Previous, page numbers, Next) instead of "Load More" (owner, 3 Dec 2026)
+	_asset("js/drea_list_pages.js"),
 	# HR corrects wrongly marked attendance: Attendance list Actions, or Correct on one (1 Dec 2026)
 	_asset("js/drea_attendance_correction.js"),
 	# tutorials (12 Nov 2026): driver.js 1.3.6, MIT, vendored as is, then the tours

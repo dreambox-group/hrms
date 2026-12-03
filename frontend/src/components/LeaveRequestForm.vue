@@ -22,7 +22,7 @@
 						<span
 							:class="[
 								'flex h-5 w-5 flex-none items-center justify-center rounded-full border-2',
-								form.leave_type === card.name ? 'border-brand-600' : 'border-[#C3C6D4]',
+								form.leave_type === card.name ? 'border-brand-600' : 'border-control',
 							]"
 						>
 							<span v-if="form.leave_type === card.name" class="h-2.5 w-2.5 rounded-full bg-brand-600"></span>
@@ -129,7 +129,7 @@
 						v-model="form.description"
 						rows="3"
 						:placeholder="__('e.g. Family event in Bandung')"
-						class="rounded border border-[#C3C6D4] px-3.5 py-3 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
+						class="rounded border border-control px-3.5 py-3 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
 					></textarea>
 				</div>
 
@@ -140,7 +140,7 @@
 						<span class="font-normal text-gray-700">{{ __("(optional, can be added later)") }}</span>
 					</span>
 					<label
-						class="flex cursor-pointer flex-row items-center justify-center gap-2 rounded-xl border border-dashed border-[#C3C6D4] px-3 py-3 text-sm font-medium text-ink hover:bg-gray-50"
+						class="flex cursor-pointer flex-row items-center justify-center gap-2 rounded-xl border border-dashed border-control px-3 py-3 text-sm font-medium text-ink hover:bg-gray-50"
 					>
 						<FeatherIcon :name="file ? 'file-text' : 'upload'" class="h-4 w-4" />
 						{{ file ? file.name : __("Add a photo or PDF") }}
@@ -161,7 +161,7 @@
 						<select
 							v-if="approverChoices.length > 1"
 							v-model="form.leave_approver"
-							class="mt-1 rounded-lg border-[#C3C6D4] py-1.5 text-sm font-semibold text-ink"
+							class="mt-1 rounded-lg border-control py-1.5 text-sm font-semibold text-ink"
 						>
 							<option v-for="choice in approverChoices" :key="choice.name" :value="choice.name">
 								{{ choice.full_name || choice.name }}

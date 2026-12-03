@@ -15,8 +15,8 @@ export const TONE_DOTS = {
 	warn: "bg-[#EAAA15]",
 	bad: "bg-[#B63546]",
 	info: "bg-[#0060B9]",
-	neutral: "bg-[#9699A6]",
-	over: "bg-[#9699A6]",
+	neutral: "bg-gray-500",
+	over: "bg-gray-500",
 }
 
 export const LEAVE_STATUS_TONE = {

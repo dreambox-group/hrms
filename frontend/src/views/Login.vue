@@ -22,7 +22,7 @@
 						{{ __("Your password has expired. Please reset your password to continue") }}
 					</p>
 					<a
-						class="mt-6 inline-flex items-center justify-center gap-2 transition-colors focus:outline-none text-white bg-gray-900 hover:bg-gray-800 active:bg-gray-700 focus-visible:ring focus-visible:ring-gray-400 h-9 text-base px-4 rounded"
+						class="mt-6 inline-flex items-center justify-center gap-2 transition-colors text-white bg-gray-900 hover:bg-gray-800 active:bg-gray-700 h-9 text-base px-4 rounded"
 						:href="resetPassword.link"
 						target="_blank"
 					>
@@ -81,7 +81,7 @@
 								<a
 									v-for="provider in authProviders.data"
 									:key="provider.name"
-									class="flex h-10 items-center justify-center gap-2 rounded-full border border-[#C3C6D4] bg-white text-sm font-medium text-ink hover:bg-gray-100"
+									class="flex h-10 items-center justify-center gap-2 rounded-full border border-control bg-white text-sm font-medium text-ink hover:bg-gray-100"
 									:href="provider.auth_url"
 								>
 									<img class="h-4 w-4" :src="provider.icon" :alt="provider.provider_name" />

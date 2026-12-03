@@ -10,7 +10,7 @@ from frappe.utils import add_days, cint, getdate
 
 from hrms.hr.doctype.leave_application.leave_calendar import set_leave_labels
 from hrms.hr.doctype.shift_assignment.shift_assignment import get_shift_details, get_shift_for_time
-from hrms.utils.holiday_list import get_holiday_list_assignments, resolve_holiday_list_assignment
+from hrms.utils.holiday_list import get_holiday_lists_for_employees
 
 CHECKED_IN = "Checked in"
 LATE = "Late"
@@ -176,18 +176,7 @@ def get_employees_on_holiday(employees: list[str], date) -> set[str]:
 		return set()
 
 	date = getdate(date)
-	companies = dict(
-		frappe.get_all(
-			"Employee", filters={"name": ("in", employees)}, fields=["name", "company"], as_list=True
-		)
-	)
-	assignments = get_holiday_list_assignments([*employees, *set(companies.values())])
-	holiday_lists = {}
-	for employee in employees:
-		if assignment := resolve_holiday_list_assignment(
-			assignments.get(employee, []), assignments.get(companies.get(employee), []), date
-		):
-			holiday_lists[employee] = assignment.holiday_list
+	holiday_lists = get_holiday_lists_for_employees(employees, date)
 	if not holiday_lists:
 		return set()
 

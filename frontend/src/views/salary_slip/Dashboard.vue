@@ -21,7 +21,7 @@
 							v-if="years.length > 1"
 							role="tablist"
 							:aria-label="__('Year')"
-							class="flex flex-row overflow-hidden rounded-full border border-[#C3C6D4] bg-white"
+							class="flex flex-row overflow-hidden rounded-full border border-control bg-white"
 						>
 							<button
 								v-for="year in years"
@@ -64,7 +64,7 @@
 
 					<div
 						v-if="slips.fetched && !slips.data?.length"
-						class="rounded-xl border border-dashed border-[#C3C6D4] p-6 text-center text-sm leading-relaxed text-gray-700"
+						class="rounded-xl border border-dashed border-line p-6 text-center text-sm leading-relaxed text-gray-700"
 					>
 						{{ __("No salary slips yet. Your slip appears here once payroll for the period is approved.") }}
 					</div>

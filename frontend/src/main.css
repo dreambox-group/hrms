@@ -1,6 +1,6 @@
 @import "frappe-ui/src/style.css";
 
-/* Drea Design System v0.8: Figtree for everything you read, Poppins for page titles */
+/* Drea Design System v0.10 (colours 3 Dec 2026): Figtree for everything you read, Poppins for page titles */
 :root {
 	--ion-font-family: "Figtree", Roboto, "Segoe UI", system-ui, sans-serif;
 	--drea-font-title: "Poppins", "Figtree", "Segoe UI", system-ui, sans-serif;
@@ -27,20 +27,25 @@ h2.text-\[21px\],
 	--surface-gray-2: #ecedf5;
 	--surface-gray-3: #e4e6ef;
 	--surface-gray-4: #d0d4e4;
-	--surface-gray-5: #c3c6d4;
+	--surface-gray-5: #c3c6d4; /* fills, not lines or words: unchanged */
 	--surface-gray-6: #9699a6;
 	--surface-gray-7: #676879;
-	--ink-gray-4: #9699a6;
-	--ink-gray-5: #737486;
+	/* v0.10: faint words (placeholders, "—") are text-3, readable 4.5:1 on the grey page too */
+	--ink-gray-3: #6e7083;
+	--ink-gray-4: #6e7083;
+	--ink-gray-5: #6e7083;
 	--ink-gray-6: #676879;
 	--ink-gray-7: #535463;
 	--ink-gray-8: #323338;
 	--ink-gray-9: #323338;
 	--outline-gray-1: #e4e6ef;
 	--outline-gray-2: #d0d4e4;
-	--outline-gray-3: #c3c6d4;
-	--outline-gray-4: #9699a6;
-	--outline-gray-modals: #c3c6d4;
+	/* v0.10: lines around inputs and buttons, 3:1 */
+	--outline-gray-3: #8a8da0;
+	--outline-gray-4: #7e8091;
+	--outline-gray-modals: #8a8da0;
+	/* v0.10: the focus ring, solid */
+	--drea-focus: #0073ea;
 }
 body {
 	color: #323338;
@@ -49,8 +54,11 @@ body {
 	background: #cce5ff;
 }
 :focus-visible {
-	outline: 2px solid rgba(0, 115, 234, 0.5);
+	outline: 2px solid var(--drea-focus);
 	outline-offset: 1px;
+}
+::placeholder {
+	color: #6e7083;
 }
 /* input boxes: white, a grey line, 8 px corners; blue line when focused */
 .form-input,
@@ -60,7 +68,7 @@ input[type="text"].form-input,
 input[type="email"],
 input[type="password"] {
 	background-color: #ffffff;
-	border: 1px solid #c3c6d4;
+	border: 1px solid #8a8da0;
 	border-radius: 8px;
 	color: #323338;
 }

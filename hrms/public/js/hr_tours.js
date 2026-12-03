@@ -71,11 +71,28 @@
 
 	const list_rows = top(".frappe-list .result, .frappe-list");
 	const list_filters = top(".page-form");
+	// the page buttons under a list (drea_list_pages.js); driver.js scrolls down to them
+	const list_pages = () => vis(".frappe-list .drea-pager");
 	const add_button = button(__("Add"));
 	const report_table = top(".report-wrapper .dt-scrollable, .report-wrapper, .page-body .layout-main-section");
 	const report_menu = top(".page-head .menu-btn-group > button, .page-head .menu-btn-group");
 	const again = step(sidebar_link("#tutorial"), __("Need this again?"),
 		__("<b>Tutorial</b> at the top of the page, or in this menu, replays the tour of the page you are on."));
+
+	// Delete / Cancel under Actions, on a list where this person may use them (3 Dec 2026)
+	const bulk_step = () => {
+		const doctype = window.cur_list && cur_list.doctype;
+		if (!doctype) return null;
+		const submittable = frappe.get_meta(doctype)?.is_submittable;
+		const can_delete = frappe.model.can_delete(doctype);
+		const can_cancel = submittable && frappe.model.can_cancel(doctype);
+		if (!can_delete && !can_cancel) return null;
+		const what = [
+			can_delete && (submittable ? __("<b>Delete</b> removes drafts and cancelled rows") : __("<b>Delete</b> removes them")),
+			can_cancel && __("<b>Cancel</b> undoes submitted ones; open a cancelled one and press <b>Amend</b> to make a corrected copy"),
+		].filter(Boolean);
+		return step(null, __("Delete or cancel"), __("Tick the rows, then <b>Actions</b>: {0}.", [what.join("; ")]));
+	};
 
 	// --- builders for the usual shapes ---------------------------------------------------------
 	// a list: what it is, the rows, the filters, the Add button, then "Need this again?"
@@ -88,7 +105,10 @@
 			step(null, title, intro),
 			opts.rows && step(list_rows, opts.rows[0], opts.rows[1]),
 			opts.filters !== false && step(list_filters, filters[0], filters[1]),
+			bulk_step(),
 			...(opts.extra || []).map((s) => step(s[0], s[1], s[2])),
+			step(list_pages, __("Pages"),
+				__("The list shows one page at a time. <b>Rows per page</b> on the left; on the right, which rows you see, then Previous, the page numbers and Next. Ticked rows belong to this page.")),
 			opts.add && step(add_button, opts.add[0], opts.add[1]),
 			again,
 		];
