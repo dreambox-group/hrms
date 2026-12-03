@@ -73,7 +73,7 @@
 										:aria-selected="activeTab === tab.value"
 										:class="[
 											'min-h-[36px] whitespace-nowrap rounded-full px-3.5 text-sm',
-											activeTab === tab.value ? 'bg-brand-600 font-semibold text-white' : 'bg-white font-medium text-ink ring-1 ring-inset ring-[#C3C6D4] hover:bg-[#ECEDF5]',
+											activeTab === tab.value ? 'bg-brand-600 font-semibold text-white' : 'bg-white font-medium text-ink ring-1 ring-inset ring-control hover:bg-[#ECEDF5]',
 										]"
 										@click="activeTab = tab.value"
 									>
@@ -107,7 +107,7 @@
 							</button>
 							<div
 								v-if="allLeaves.fetched && !rows.length"
-								class="rounded-xl border border-dashed border-[#C3C6D4] p-6 text-center text-sm text-gray-700"
+								class="rounded-xl border border-dashed border-line p-6 text-center text-sm text-gray-700"
 							>
 								{{ __("No requests here.") }}
 							</div>

@@ -8,7 +8,7 @@
 			<select
 				v-model="person"
 				:aria-label="__('Person')"
-				class="min-h-[40px] rounded border border-[#C3C6D4] bg-white px-3 text-sm text-ink focus:border-brand-600 focus:ring-brand-600"
+				class="min-h-[40px] rounded border border-control bg-white px-3 text-sm text-ink focus:border-brand-600 focus:ring-brand-600"
 			>
 				<option value="">{{ __("Everyone") }}</option>
 				<option v-for="row in history.data?.employees || []" :key="row.employee" :value="row.employee">
@@ -26,7 +26,7 @@
 				:aria-selected="status === tab.value"
 				:class="[
 					'min-h-[36px] whitespace-nowrap rounded-full px-3.5 text-sm',
-					status === tab.value ? 'bg-brand-600 font-semibold text-white' : 'bg-white font-medium text-ink ring-1 ring-inset ring-[#C3C6D4] hover:bg-[#ECEDF5]',
+					status === tab.value ? 'bg-brand-600 font-semibold text-white' : 'bg-white font-medium text-ink ring-1 ring-inset ring-control hover:bg-[#ECEDF5]',
 				]"
 				@click="status = tab.value"
 			>
@@ -65,7 +65,7 @@
 			</div>
 		</div>
 
-		<div v-if="history.fetched && !rows.length" class="rounded-xl border border-dashed border-[#C3C6D4] p-5 text-center text-sm text-gray-700">
+		<div v-if="history.fetched && !rows.length" class="rounded-xl border border-dashed border-line p-5 text-center text-sm text-gray-700">
 			{{ __("No leave here.") }}
 		</div>
 		<button v-if="rows.length > shown.length || showAll" type="button" class="self-start pt-1 text-sm font-semibold text-brand-600" @click="showAll = !showAll">

@@ -18,7 +18,7 @@
 		</template>
 		<button
 			type="button"
-			class="flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-[#C3C6D4] bg-white text-[15px] font-semibold text-ink hover:bg-gray-100"
+			class="flex min-h-[44px] items-center justify-center gap-2 rounded-full border border-control bg-white text-[15px] font-semibold text-ink hover:bg-gray-100"
 			@click="openLeaveRequest(router, isDesktop)"
 		>
 			<FeatherIcon name="plus" class="h-4 w-4" />

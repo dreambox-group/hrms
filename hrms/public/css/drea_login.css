@@ -2,21 +2,22 @@
  * a soft grey page, the full Dreambox logo above one white card, the title in Poppins, white
  * input boxes with a grey line, and one round blue "Sign in" button.
  * Loaded on website pages (hooks.web_include_css) but scoped to the sign-in page only.
- * hooks.py adds its fingerprint (?v=) by itself. */
+ * hooks.py adds its fingerprint (?v=) by itself. Colours: Drea Design System v0.10 (3 Dec 2026). */
 
 @import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Poppins:wght@500;600;700&display=swap");
 
 body[data-path="login"] {
 	--drea-page: #f6f7fb;
 	--drea-border: #d0d4e4;
-	--drea-border-control: #c3c6d4;
+	--drea-border-control: #8a8da0;
 	--drea-hover: #ecedf5;
 	--drea-text: #323338;
 	--drea-text-2: #676879;
-	--drea-text-3: #9699a6;
+	--drea-text-3: #6e7083;
 	--drea-primary: #0073ea;
 	--drea-primary-hover: #0060b9;
 	--drea-link: #0060b9;
+	--drea-focus: #0073ea;
 	background: var(--drea-page) !important;
 	color: var(--drea-text);
 	font-family: "Figtree", Roboto, "Segoe UI", system-ui, sans-serif;
@@ -94,6 +95,12 @@ body[data-path="login"] .page-card .form-control:focus {
 	border-color: var(--drea-primary);
 	box-shadow: 0 0 0 1px var(--drea-primary);
 	outline: none;
+}
+/* v0.10: a solid focus ring on links and buttons when you move with Tab */
+body[data-path="login"] :focus-visible {
+	outline: 2px solid var(--drea-focus);
+	outline-offset: 1px;
+	box-shadow: none;
 }
 body[data-path="login"] .page-card .form-control::placeholder {
 	color: var(--drea-text-3);

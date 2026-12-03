@@ -9,7 +9,7 @@ export default {
 	],
 	theme: {
 		extend: {
-			// Drea Design System v0.8 (Vibe base): one blue for actions, grey for the rest.
+			// Drea Design System v0.10 (Vibe base; colours 3 Dec 2026): one blue for actions, grey for the rest.
 			// "brand" is the action blue; the class names stay so screens keep working.
 			colors: {
 				brand: {
@@ -27,9 +27,9 @@ export default {
 					100: "#ECEDF5", // hover, quiet fill
 					200: "#E4E6EF", // row lines
 					300: "#D0D4E4", // lines around cards and tables
-					400: "#C3C6D4", // lines around inputs and buttons
-					500: "#9699A6", // placeholders, disabled
-					600: "#737486", // faint text
+					400: "#8A8DA0", // lines around inputs and buttons (border-control, 3:1)
+					500: "#6E7083", // faint text: placeholders, "—", small notes (text-3, 4.5:1)
+					600: "#6E7083", // faint text (was #737486, under 4.5:1 on the grey page)
 					700: "#676879", // secondary text, hints
 					800: "#323338", // main text
 					900: "#1F2024", // strongest text
@@ -37,6 +37,8 @@ export default {
 				ink: "#323338", // main text
 				page: "#F6F7FB", // page background
 				line: "#D0D4E4", // lines around cards and tables
+				control: "#8A8DA0", // lines around inputs and buttons (border-control)
+				focus: "#0073EA", // the focus ring, solid
 			},
 			// corners (Drea Design System, "Shape"): round = you can click it; cards, notices and menus
 			// 12 px; input boxes 8 px (rounded); dialogs 20 px (main.css). frappe-ui made xl 16 px and

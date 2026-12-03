@@ -74,7 +74,7 @@
 
 		<div
 			v-if="!items.length"
-			class="rounded-xl border border-dashed border-[#C3C6D4] p-5 text-center text-sm text-gray-700"
+			class="rounded-xl border border-dashed border-line p-5 text-center text-sm text-gray-700"
 		>
 			{{ __("You are all caught up. New approvals and reminders will show up here.") }}
 		</div>

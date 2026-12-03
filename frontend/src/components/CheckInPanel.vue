@@ -173,7 +173,7 @@
 						<span
 							:class="[
 								'flex h-5 w-5 flex-none items-center justify-center rounded-full border-2',
-								outsideReason === option ? 'border-[#EAAA15]' : 'border-[#C3C6D4]',
+								outsideReason === option ? 'border-[#EAAA15]' : 'border-control',
 							]"
 						>
 							<span v-if="outsideReason === option" class="h-2.5 w-2.5 rounded-full bg-[#EAAA15]"></span>
@@ -189,7 +189,7 @@
 						rows="2"
 						maxlength="280"
 						:placeholder="__('e.g. which client, or where')"
-						class="rounded border border-[#C3C6D4] bg-white px-3.5 py-2.5 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
+						class="rounded border border-control bg-white px-3.5 py-2.5 text-[15px] text-ink focus:border-brand-600 focus:ring-brand-600"
 					></textarea>
 				</div>
 			</div>

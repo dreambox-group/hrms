@@ -14,7 +14,7 @@
 				@click="open = open === row.key ? null : row.key"
 			>
 				<span class="flex flex-row items-center gap-2 text-sm text-ink">
-					<span :class="['h-2.5 w-2.5 rounded-full', row.count ? TONE_DOTS[row.tone] : 'bg-[#C3C6D4]']"></span>
+					<span :class="['h-2.5 w-2.5 rounded-full', row.count ? TONE_DOTS[row.tone] : 'bg-line']"></span>
 					{{ row.label }}
 				</span>
 				<span class="flex flex-row items-center gap-1.5">
