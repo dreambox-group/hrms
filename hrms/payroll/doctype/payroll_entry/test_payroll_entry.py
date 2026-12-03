@@ -202,7 +202,8 @@ class TestPayrollEntry(HRMSTestSuite):
 			("Salary Deductions - _TC", "_Test Cost Center 2 - _TC", 0.0, 80.0),
 		)
 
-		self.assertEqual(je_entries, expected_je)
+		# sorted here: text sorts differently in MariaDB and Postgres ("_Test ..." vs "Salary ...")
+		self.assertEqual(sorted(je_entries), sorted(expected_je))
 
 	@HRMSTestSuite.change_settings(
 		"Payroll Settings", {"process_payroll_accounting_entry_based_on_employee": 0}
@@ -773,7 +774,11 @@ class TestPayrollEntry(HRMSTestSuite):
 			},
 		]
 
-		self.assertEqual(debit_entries, expected_entries)
+		# sorted here: text sorts differently in MariaDB and Postgres
+		def by_party(rows):
+			return sorted(rows, key=lambda d: (d["party"], d["cost_center"]))
+
+		self.assertEqual(by_party(debit_entries), by_party(expected_entries))
 
 	def test_validate_attendance(self):
 		company = frappe.get_doc("Company", "_Test Company")
