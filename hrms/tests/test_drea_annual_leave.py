@@ -6,7 +6,10 @@
 import frappe
 from frappe.tests import IntegrationTestCase
 
-from hrms.hr.doctype.drea_automation_settings.drea_automation_settings import get_automation_settings
+from hrms.hr.doctype.drea_automation_settings.drea_automation_settings import (
+	default_of,
+	get_automation_settings,
+)
 from hrms.hr.drea_annual_leave import DEFAULTS, give_annual_leave
 
 COMPANY = "_Test Company 7"
@@ -151,7 +154,18 @@ class TestDreaAnnualLeave(IntegrationTestCase):
 	def test_the_defaults_match_the_page(self):
 		saved = get_automation_settings()
 		for field, value in DEFAULTS.items():
-			default = frappe.get_meta(SETTINGS).get_field(field).default
+			default = default_of(frappe.get_meta(SETTINGS).get_field(field))
 			self.assertEqual(str(value), default, field)
 		self.assertEqual(saved.annual_leave_type, LEAVE_TYPE)  # what this test saved
 		self.assertEqual(DEFAULTS["next_year_quota_month"], "October")  # owner, 30 Nov 2026
+
+	def test_no_settings_page_defaults_a_link(self):
+		"""A fresh install saves every settings page before HRMS makes its records (e.g. Casual Leave),
+		so a Link default there stops the install (CI, 4 Dec 2026)."""
+		singles = frappe.get_all(
+			"DocType", filters={"issingle": 1, "module": ["in", ["HR", "Payroll"]]}, pluck="name"
+		)
+		for doctype in singles:
+			for df in frappe.get_meta(doctype).fields:
+				if df.fieldtype == "Link":
+					self.assertFalse(df.default, f"{doctype}.{df.fieldname} has a default")

@@ -19,6 +19,9 @@ from frappe.utils import cint, flt
 from hrms.hr.drea_annual_leave import day_in_year
 
 DOCTYPE = "Drea Automation Settings"
+# Defaults of Link fields live here, not on the page: a fresh install saves every settings page before
+# HRMS makes its "Casual Leave" leave type, and the link check would stop the install (4 Dec 2026).
+LINK_DEFAULTS = {"annual_leave_type": "Casual Leave"}
 DATES = (
 	("holiday_list_day", "holiday_list_month", "Make It On"),
 	("next_year_quota_day", "next_year_quota_month", "Give Next Year's Quota On"),
@@ -35,10 +38,11 @@ class DreaAutomationSettings(Document):
 	def fill_defaults(self):
 		"""A value never saved shows and saves as its default, as the jobs read it."""
 		for df in self.meta.fields:
-			if df.fieldtype in no_value_fields or df.default is None:
+			default = default_of(df)
+			if df.fieldtype in no_value_fields or default is None:
 				continue
 			if self.get(df.fieldname) in (None, ""):
-				self.set(df.fieldname, df.default)
+				self.set(df.fieldname, default)
 
 	def on_update(self):
 		# the switch day set or moved: shifts follow from it (hrms.hr.doctype.work_pattern)
@@ -69,10 +73,14 @@ def get_automation_settings() -> frappe._dict:
 			continue
 		value = saved.get(df.fieldname)
 		if value is None or value == "":
-			value = df.default
+			value = default_of(df)
 		if df.fieldtype in ("Check", "Int"):
 			value = cint(value)
 		elif df.fieldtype == "Float":
 			value = flt(value)
 		values[df.fieldname] = value
 	return values
+
+
+def default_of(df):
+	return df.default if df.default is not None else LINK_DEFAULTS.get(df.fieldname)
