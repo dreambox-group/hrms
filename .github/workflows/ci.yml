@@ -1,5 +1,7 @@
 name: CI
 
+# HRMS's tests on a bench like Drea HR's production: Postgres, Frappe v16.50.0 and Dreambox's ERPNext
+# fork (.github/helper/install.sh).
 on:
   pull_request:
     paths-ignore:
@@ -40,13 +42,13 @@ jobs:
     name: Python Unit Tests
 
     services:
-      mysql:
-        image: mariadb:11.8
+      postgres:
+        image: postgres:17
         env:
-          MARIADB_ROOT_PASSWORD: 'root'
+          POSTGRES_PASSWORD: root
         ports:
-          - 3306:3306
-        options: --health-cmd="mariadb-admin ping" --health-interval=5s --health-timeout=2s --health-retries=3
+          - 5432:5432
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 2s --health-retries 10
 
     steps:
       - name: Clone
@@ -97,7 +99,7 @@ jobs:
 
       - name: Get yarn cache directory path
         id: yarn-cache-dir-path
-        run: echo "::set-output name=dir::$(yarn cache dir)"
+        run: echo "dir=$(yarn cache dir)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/cache@v4
         id: yarn-cache
@@ -111,14 +113,20 @@ jobs:
         run: |
           bash ${GITHUB_WORKSPACE}/.github/helper/install.sh
         env:
-          FRAPPE_USER: ${{ github.event.inputs.user }}
-          FRAPPE_BRANCH: ${{ github.event.inputs.branch }}
+          DB: postgres
 
       - name: Run Tests
         run: cd ~/frappe-bench/ && bench --site test_site run-parallel-tests --app hrms --total-builds ${{ strategy.job-total }} --build-number ${{ matrix.container }} --lightmode
         env:
           TYPE: server
           CAPTURE_COVERAGE: ${{ github.event_name != 'pull_request' }}
+
+      - name: Show bench output
+        if: ${{ failure() }}
+        run: |
+          cd ~/frappe-bench
+          cat bench_start.log || true
+          tail -n 200 logs/*.log || true
 
       - name: Upload coverage data
         uses: actions/upload-artifact@v4
