@@ -19,10 +19,10 @@ def execute():
 	if frappe.db.exists("Currency", "IDR"):
 		frappe.db.set_value("Currency", "IDR", "number_format", "#.###")
 
-	settings = frappe.get_single("System Settings")
-	settings.currency_precision = "0"
-	settings.use_number_format_from_currency = 1
-	# on_update copies these into the defaults the desk reads at login
-	settings.flags.ignore_mandatory = True
-	settings.save(ignore_permissions=True)
+	# Written field by field, with the defaults the desk reads at login (what saving System Settings
+	# does), not by saving the page: that checks every field, and an old site may hold a value v16
+	# no longer allows (e.g. a "Weekly" frequency; Patch Test, 4 Dec 2026).
+	for field, value in (("currency_precision", "0"), ("use_number_format_from_currency", 1)):
+		frappe.db.set_single_value("System Settings", field, value)
+		frappe.db.set_default(field, value)
 	frappe.clear_cache()
