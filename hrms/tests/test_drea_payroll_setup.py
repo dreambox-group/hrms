@@ -132,7 +132,9 @@ class TestDreaPayrollSetup(IntegrationTestCase):
 		from hrms.patches.v16_0 import late_penalty_5000
 
 		setup.apply(dry_run=False, companies=[COMPANY], commit=False)
-		self.assertEqual(frappe.db.get_value("Salary Component", "Late Penalty", "formula"), "late_entry_days * 5000")
+		self.assertEqual(
+			frappe.db.get_value("Salary Component", "Late Penalty", "formula"), "late_entry_days * 5000"
+		)
 
 		# a site still on Rp50.000, with a submitted structure: the patch moves both
 		abbr = frappe.get_cached_value("Company", COMPANY, "abbr")
@@ -144,7 +146,9 @@ class TestDreaPayrollSetup(IntegrationTestCase):
 		frappe.db.set_value("Salary Component", "Late Penalty", "formula", "late_entry_days * 50000")
 		late_penalty_5000.execute()
 		self.assertEqual(frappe.db.get_value("Salary Detail", row.name, "formula"), "late_entry_days * 5000")
-		self.assertEqual(frappe.db.get_value("Salary Component", "Late Penalty", "formula"), "late_entry_days * 5000")
+		self.assertEqual(
+			frappe.db.get_value("Salary Component", "Late Penalty", "formula"), "late_entry_days * 5000"
+		)
 
 	def test_drea_finance_codes_and_accounts(self):
 		from hrms.drea_finance.doctype.drea_finance_settings.drea_finance_settings import mappings

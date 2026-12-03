@@ -28,7 +28,9 @@ STATUSES = ("Present", "Work From Home", "Half Day", "Absent")
 
 
 @frappe.whitelist(methods=["POST"])
-def correct_attendance(attendance: list[str] | str, status: str, late_entry: int = 0, reason: str = "") -> dict:
+def correct_attendance(
+	attendance: list[str] | str, status: str, late_entry: int = 0, reason: str = ""
+) -> dict:
 	"""Replace each submitted attendance by a corrected copy. Returns {"corrected": [...], "skipped": [...]}."""
 	if isinstance(attendance, str):
 		attendance = json.loads(attendance) if attendance.startswith("[") else [attendance]
@@ -55,7 +57,11 @@ def correct_attendance(attendance: list[str] | str, status: str, late_entry: int
 		except Exception as e:
 			frappe.db.rollback(save_point="correct_attendance")
 			skipped.append(
-				{"attendance": name, "employee_name": doc.employee_name, "reason": str(e) or e.__class__.__name__}
+				{
+					"attendance": name,
+					"employee_name": doc.employee_name,
+					"reason": str(e) or e.__class__.__name__,
+				}
 			)
 
 	# Frappe's own "Unlinked logs" notes from each cancel would only clutter the summary
@@ -191,7 +197,9 @@ def check_in_again() -> int:
 	checkins = get_undoable_checkins(employee)
 	if not checkins:
 		frappe.throw(
-			_("This check-in can't be taken back any more: your supervisor has decided, or the day is marked."),
+			_(
+				"This check-in can't be taken back any more: your supervisor has decided, or the day is marked."
+			),
 			title=_("Check in again"),
 		)
 

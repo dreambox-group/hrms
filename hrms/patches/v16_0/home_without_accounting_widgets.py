@@ -45,7 +45,9 @@ def execute():
 	if len(kept) != len(blocks):
 		frappe.db.set_value("Workspace", "Home", "content", json.dumps(kept), update_modified=False)
 
-	frappe.db.delete("Workspace Chart", {"parent": "Home", "parenttype": "Workspace", "chart_name": ("in", CHARTS)})
+	frappe.db.delete(
+		"Workspace Chart", {"parent": "Home", "parenttype": "Workspace", "chart_name": ("in", CHARTS)}
+	)
 	frappe.db.delete(
 		"Workspace Number Card",
 		{"parent": "Home", "parenttype": "Workspace", "number_card_name": ("in", NUMBER_CARDS)},

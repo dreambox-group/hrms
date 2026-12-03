@@ -4,7 +4,7 @@
 
 HR: each late day is a fixed deduction, each day without a check-in is an unpaid day, and so is each
 day of unpaid leave (leave types marked Leave Without Pay). The pay period runs from HR Settings' "Pay
-Period Starts On Day" to the day before it next month (19 = 19 Sep–18 Oct).
+Period Starts On Day" to the day before it next month (19 = 19 Sep-18 Oct).
 """
 
 from datetime import datetime, time
@@ -52,7 +52,9 @@ def get_penalties(employee: str, date=None) -> dict:
 			if is_late(day.checked_in_at, shift_on(employee, day.date)):
 				late.append(day.date)
 		# today still has time to check in
-		elif day.date < today and not day.holiday and day.date not in on_leave and shift_on(employee, day.date):
+		elif (
+			day.date < today and not day.holiday and day.date not in on_leave and shift_on(employee, day.date)
+		):
 			no_checkin.append(day.date)
 
 	return {
@@ -81,7 +83,9 @@ def get_unpaid_leave(employee: str, leave: list[dict], start, end) -> list[dict]
 			employee, row.leave_type, from_date, to_date, half_day, half_day_date, leave_application=row.name
 		)
 		if days:
-			rows.append({"leave_type": row.leave_type, "from_date": from_date, "to_date": to_date, "days": days})
+			rows.append(
+				{"leave_type": row.leave_type, "from_date": from_date, "to_date": to_date, "days": days}
+			)
 	return rows
 
 

@@ -64,9 +64,9 @@ class Division(Document):
 		)
 		if departments:
 			frappe.throw(
-				_("Division {0} is still mapped to: {1}. Change the mapping in Drea Finance Settings first.").format(
-					frappe.bold(self.name), ", ".join(departments)
-				),
+				_(
+					"Division {0} is still mapped to: {1}. Change the mapping in Drea Finance Settings first."
+				).format(frappe.bold(self.name), ", ".join(departments)),
 				title=_("Division In Use"),
 			)
 

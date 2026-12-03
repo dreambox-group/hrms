@@ -20,7 +20,9 @@ frappe.listview_settings["Salary Slip"] = {
 			frappe.xcall(`${method}.count_salary_slips_for_export`, args).then((count) => {
 				if (!count) {
 					frappe.msgprint(
-						__("No salary slips to export: none are ticked or match the list's filters."),
+						__(
+							"No salary slips to export: none are ticked or match the list's filters.",
+						),
 					);
 					return;
 				}

@@ -70,7 +70,10 @@ class TestAttendanceCorrection(HRMSTestSuite):
 				)
 			)
 		# the check-in moves to the corrected attendance
-		self.assertEqual(frappe.db.get_value("Employee Checkin", checkin.name, "attendance"), self.current(self.employee).name)
+		self.assertEqual(
+			frappe.db.get_value("Employee Checkin", checkin.name, "attendance"),
+			self.current(self.employee).name,
+		)
 
 	def test_mark_late_or_absent(self):
 		present = self.mark(self.employee)
@@ -81,7 +84,9 @@ class TestAttendanceCorrection(HRMSTestSuite):
 
 		# Absent is never late
 		correct_attendance([new.name], "Absent", 1, "Did not work")
-		self.assertEqual((self.current(self.employee).status, self.current(self.employee).late_entry), ("Absent", 0))
+		self.assertEqual(
+			(self.current(self.employee).status, self.current(self.employee).late_entry), ("Absent", 0)
+		)
 
 	def test_left_as_they_were(self):
 		present = self.mark(self.employee)

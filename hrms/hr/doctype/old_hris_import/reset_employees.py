@@ -24,7 +24,10 @@ def run(confirm=None, only=None):
 	for (doctype, _field), names in sorted(plan.items()):
 		print(f"  {doctype}: {len(names)}")
 	if confirm != frappe.local.site:
-		print(f'Nothing changed. To remove all of the above, pass --kwargs \'{{"confirm": "{frappe.local.site}"}}\'.')
+		# a bench execute command: it reports to the console
+		print(  # nosemgrep: frappe-print-function-in-doctypes
+			f'Nothing changed. To remove all of the above, pass --kwargs \'{{"confirm": "{frappe.local.site}"}}\'.'
+		)
 		return
 
 	frappe.flags.in_import = True  # no emails, no calendar events
@@ -39,7 +42,9 @@ def run(confirm=None, only=None):
 			done[doctype] += 1
 	frappe.db.delete("User Permission", {"allow": "Employee", "for_value": ("in", employees or [""])})
 	# Reports To links them to each other; unlink first so the tree lets each go
-	frappe.db.set_value("Employee", {"reports_to": ("in", employees)}, "reports_to", None, update_modified=False)
+	frappe.db.set_value(
+		"Employee", {"reports_to": ("in", employees)}, "reports_to", None, update_modified=False
+	)
 	for name in employees:
 		frappe.delete_doc("Employee", name, force=True, ignore_permissions=True, delete_permanently=True)
 		done["Employee"] += 1
@@ -52,12 +57,24 @@ def linked_records(employees):
 	"""(doctype, field) -> names of the documents whose Link field points to one of the employees."""
 	if not employees:
 		return {}
-	fields = frappe.get_all("DocField", filters={"fieldtype": "Link", "options": "Employee"}, fields=["parent", "fieldname"])
-	fields += frappe.get_all("Custom Field", filters={"fieldtype": "Link", "options": "Employee"}, fields=["dt as parent", "fieldname"])
+	fields = frappe.get_all(
+		"DocField", filters={"fieldtype": "Link", "options": "Employee"}, fields=["parent", "fieldname"]
+	)
+	fields += frappe.get_all(
+		"Custom Field",
+		filters={"fieldtype": "Link", "options": "Employee"},
+		fields=["dt as parent", "fieldname"],
+	)
 	plan = {}
 	for f in fields:
 		meta = frappe.get_meta(f.parent)
-		if f.parent == "Employee" or meta.issingle or meta.istable or meta.is_virtual or not frappe.db.table_exists(f.parent):
+		if (
+			f.parent == "Employee"
+			or meta.issingle
+			or meta.istable
+			or meta.is_virtual
+			or not frappe.db.table_exists(f.parent)
+		):
 			continue  # child rows go with their parent document; Reports To is handled above
 		names = frappe.get_all(f.parent, filters={f.fieldname: ("in", employees)}, pluck="name")
 		if names:

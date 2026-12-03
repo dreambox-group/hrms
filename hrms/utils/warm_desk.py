@@ -31,7 +31,9 @@ def desk_users() -> list[str]:
 	users.discard("Guest")
 	users.discard("Administrator")
 	enabled = frappe.get_all(
-		"User", filters={"name": ["in", list(users) or [""]], "enabled": 1, "user_type": "System User"}, pluck="name"
+		"User",
+		filters={"name": ["in", list(users) or [""]], "enabled": 1, "user_type": "System User"},
+		pluck="name",
 	)
 	return sorted(enabled)
 

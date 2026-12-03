@@ -14,6 +14,9 @@ HOME = "desk/hr-setup"
 
 def execute():
 	for role in ("HR Manager", "HR User"):
-		if frappe.db.exists("Role", role) and (frappe.db.get_value("Role", role, "home_page") or "") in ("", "hr-start"):
+		if frappe.db.exists("Role", role) and (frappe.db.get_value("Role", role, "home_page") or "") in (
+			"",
+			"hr-start",
+		):
 			frappe.db.set_value("Role", role, "home_page", HOME)
 	frappe.cache.delete_key("home_page")

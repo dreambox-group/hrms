@@ -93,7 +93,9 @@ class TestDreaColours(unittest.TestCase):
 		named = dict(re.findall(r"\b(ink|page|line|control|focus):\s*\"(#[0-9A-Fa-f]{6})\"", config))
 		main_css = ONE_CSS.read_text()
 		focus_css = re.search(r"--drea-focus:\s*(#[0-9a-fA-F]{6})", main_css).group(1)
-		edge_css = re.search(r"\.form-input,[^{]*\{[^}]*border: 1px solid (#[0-9a-fA-F]{6})", main_css).group(1)
+		edge_css = re.search(r"\.form-input,[^{]*\{[^}]*border: 1px solid (#[0-9a-fA-F]{6})", main_css).group(
+			1
+		)
 		tokens = {
 			"page": named["page"],
 			"surface": "#ffffff",

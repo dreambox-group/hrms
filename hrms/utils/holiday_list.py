@@ -283,7 +283,9 @@ def get_holiday_lists_for_employees(employees: list[str], as_on: date | str | No
 
 	as_on = getdate(as_on)
 	companies = dict(
-		frappe.get_all("Employee", filters={"name": ("in", employees)}, fields=["name", "company"], as_list=True)
+		frappe.get_all(
+			"Employee", filters={"name": ("in", employees)}, fields=["name", "company"], as_list=True
+		)
 	)
 	assignments = get_holiday_list_assignments([*employees, *set(companies.values())])
 	holiday_lists = {}

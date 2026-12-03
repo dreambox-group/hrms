@@ -21,12 +21,16 @@ class OldHRISImport(Document):
 	def validate(self):
 		before = self.get_doc_before_save()
 		if before and before.status in RUNNING and not self.flags.from_job:
-			frappe.throw(_("Wait for the {0} to finish before changing anything.").format(before.status.lower()))
+			frappe.throw(
+				_("Wait for the {0} to finish before changing anything.").format(before.status.lower())
+			)
 
 	def fingerprint(self) -> str:
 		"""What a check was run on: the files' contents, the options and the matching table."""
 		files = [self.workbook] + [row.file for row in self.attendance_files]
-		hashes = [frappe.db.get_value("File", {"file_url": url}, "content_hash") or url for url in files if url]
+		hashes = [
+			frappe.db.get_value("File", {"file_url": url}, "content_hash") or url for url in files if url
+		]
 		state = [
 			hashes,
 			[self.default_company, str(self.import_from or ""), int(self.create_logins or 0)],
@@ -44,7 +48,9 @@ class OldHRISImport(Document):
 	def start_import(self):
 		if self.status not in ("Checked", "Imported") or self.checked_fingerprint != self.fingerprint():
 			frappe.throw(
-				_("Something changed since the last check (a file, an option or the matching). Check again first."),
+				_(
+					"Something changed since the last check (a file, an option or the matching). Check again first."
+				),
 				title=_("Check first"),
 			)
 		self.start("Importing", dry_run=False)
@@ -126,7 +132,7 @@ def nothing_saved():
 	finally:
 		frappe.db.commit = commit
 		frappe.db.rollback(save_point="old_hris_check")
-		for c, n in zip(callbacks, queued_before):
+		for c, n in zip(callbacks, queued_before, strict=False):
 			while len(c._functions) > n:
 				c._functions.pop()
 

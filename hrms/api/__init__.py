@@ -918,6 +918,7 @@ def get_allowed_states_for_workflow(workflow: dict, user_id: str) -> list[str]:
 def get_permitted_fields_for_write(doctype: str) -> list[str]:
 	return get_permitted_fields(doctype, permission_type="write")
 
+
 # Tutorials (owner, 12 Nov 2026): a tour starts by itself the first time an HR person opens that
 # screen; this remembers it on their account (a user default), so it holds on every device.
 TOURS = ("payroll_list", "payroll_form")

@@ -26,11 +26,16 @@ class TestPayrollAdditions(IntegrationTestCase):
 		"""A month's payroll for two new people (each test its own: an employee with a slip for
 		the month is left out of the next entry)."""
 		from hrms.payroll.doctype.payroll_entry.payroll_entry import get_start_end_dates
-		from hrms.payroll.doctype.payroll_entry.test_payroll_entry import make_payroll_entry, setup_salary_structure
+		from hrms.payroll.doctype.payroll_entry.test_payroll_entry import (
+			make_payroll_entry,
+			setup_salary_structure,
+		)
 
 		company = frappe.get_doc("Company", "_Test Company")
 		for i in (1, 2):
-			setup_salary_structure(make_employee(f"pa.{prefix}{i}@example.com", company=company.name), company)
+			setup_salary_structure(
+				make_employee(f"pa.{prefix}{i}@example.com", company=company.name), company
+			)
 		dates = get_start_end_dates("Monthly", frappe.utils.nowdate())
 		return make_payroll_entry(
 			start_date=dates.start_date,
@@ -59,7 +64,9 @@ class TestPayrollAdditions(IntegrationTestCase):
 
 	def test_export_is_one_row_per_slip_with_a_column_per_component(self):
 		entry = self.make_entry("csv")
-		names = frappe.get_all("Salary Slip", filters={"payroll_entry": entry.name, "docstatus": 1}, pluck="name")
+		names = frappe.get_all(
+			"Salary Slip", filters={"payroll_entry": entry.name, "docstatus": 1}, pluck="name"
+		)
 		frappe.local.response = frappe._dict()
 		export.export_salary_slips(names=frappe.as_json(names))
 		response = frappe.local.response
@@ -100,7 +107,9 @@ class TestPayrollAdditions(IntegrationTestCase):
 		setup_salary_structure(make_employee("pa.case@example.com", company=company.name), company)
 		filters = {"component_type": "earning", "company": company.name}
 		found = [r[0] for r in get_salary_component("Salary Component", "", "name", 0, 50, filters)]
-		earnings = frappe.get_all("Salary Component", filters={"type": "Earning", "disabled": 0}, pluck="name")
+		earnings = frappe.get_all(
+			"Salary Component", filters={"type": "Earning", "disabled": 0}, pluck="name"
+		)
 		self.assertTrue(found)
 		self.assertTrue(set(found) <= set(earnings))
 		some = found[0]

@@ -37,7 +37,8 @@ class TestListViewSettings(IntegrationTestCase):
 
 	def test_the_desk_calls_the_override(self):
 		self.assertEqual(
-			frappe.override_whitelisted_method(METHOD), "hrms.overrides.list_view_settings.save_listview_settings"
+			frappe.override_whitelisted_method(METHOD),
+			"hrms.overrides.list_view_settings.save_listview_settings",
 		)
 
 	def test_hr_keeps_the_width_on_the_page_and_nothing_is_saved(self):

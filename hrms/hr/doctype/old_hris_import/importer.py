@@ -16,6 +16,7 @@ import re
 import tempfile
 from collections import Counter, defaultdict
 from datetime import date
+from functools import partial
 
 import frappe
 from frappe.utils import add_days, getdate, strip_html, today
@@ -42,7 +43,12 @@ LEAVE_LOG = "C.02. Leave Log"
 ATTENDANCE_HEADERS = ("Employee ID", "Date", "Status")
 
 # old column -> what HR matches it to (Old HRIS Import Mapping)
-MAPPED_COLUMNS = {"Business": "Company", "Team": "Department", "Type": "Employment Type", "Placement": "Branch"}
+MAPPED_COLUMNS = {
+	"Business": "Company",
+	"Team": "Department",
+	"Type": "Employment Type",
+	"Placement": "Branch",
+}
 EMPLOYMENT_TYPE_GUESSES = {  # Dreambox's four employment types
 	"fulltimepermanent": "Full-time Permanent",
 	"fulltime": "Full-time Permanent",
@@ -70,10 +76,19 @@ EMPLOYEE_TITLES = {
 }
 # Status Kawin -> Employee's marital status; the first word found wins ("belum kawin" before "kawin")
 MARITAL_WORDS = (
-	("belum", "Single"), ("lajang", "Single"), ("single", "Single"), ("tk", "Single"),
-	("cerai", "Divorced"), ("divorce", "Divorced"),
-	("janda", "Widowed"), ("duda", "Widowed"), ("widow", "Widowed"),
-	("menikah", "Married"), ("kawin", "Married"), ("married", "Married"), ("k", "Married"),
+	("belum", "Single"),
+	("lajang", "Single"),
+	("single", "Single"),
+	("tk", "Single"),
+	("cerai", "Divorced"),
+	("divorce", "Divorced"),
+	("janda", "Widowed"),
+	("duda", "Widowed"),
+	("widow", "Widowed"),
+	("menikah", "Married"),
+	("kawin", "Married"),
+	("married", "Married"),
+	("k", "Married"),
 )
 # Old HRIS Role -> roles on a new login; supervisors get Leave Approver from their team
 LOGIN_ROLES = {"admin": ["HR Manager"], "hrteam": ["HR User"]}
@@ -233,7 +248,9 @@ class OldHRISImporter:
 		]
 		for label, workbook in self.archives:
 			for sheet, rows in workbook.all_rows(ATTENDANCE_HEADERS):
-				steps.append(("attendance", lambda s=f"{file_name(label)} / {sheet}", r=rows: self.import_attendance(s, r)))
+				steps.append(
+					("attendance", partial(self.import_attendance, f"{file_name(label)} / {sheet}", rows))
+				)
 
 		for _label, step in steps:
 			step()
@@ -270,13 +287,21 @@ class OldHRISImporter:
 				self.report.add("error", EMPLOYEES, row, "No Employee ID.")
 				continue
 			if old_id in seen:
-				self.report.add("error", EMPLOYEES, row, f"Employee ID {old_id} appears twice; only the first row is used.")
+				self.report.add(
+					"error",
+					EMPLOYEES,
+					row,
+					f"Employee ID {old_id} appears twice; only the first row is used.",
+				)
 				continue
 			seen.add(old_id)
 			match, how = existing.find(old_id, email(row.get("Email")), text(row.get("Name")))
 			if match == "ambiguous":
 				self.report.add(
-					"error", EMPLOYEES, row, f"{old_id} {text(row.get('Name'))}: {how}; fix it in Frappe first."
+					"error",
+					EMPLOYEES,
+					row,
+					f"{old_id} {text(row.get('Name'))}: {how}; fix it in Frappe first.",
 				)
 				continue
 			if match:
@@ -290,7 +315,11 @@ class OldHRISImporter:
 			self.each(EMPLOYEES, [row], create)
 			missing_personal += old_id in self.employees
 		meta = frappe.get_meta("Employee")
-		required = [meta.get_label(f) for f in ("gender", "date_of_birth") if meta.get_field(f) and meta.get_field(f).reqd]
+		required = [
+			meta.get_label(f)
+			for f in ("gender", "date_of_birth")
+			if meta.get_field(f) and meta.get_field(f).reqd
+		]
 		if missing_personal and required:  # a site can make them optional (Customize Form)
 			self.report.add(
 				"info",
@@ -316,28 +345,44 @@ class OldHRISImporter:
 			self.report.add("warning", EMPLOYEES, row, f"{old_id}: no Join Date; today was used.")
 		if end and end <= joined:
 			self.report.add(
-				"warning", EMPLOYEES, row, f"{old_id}: End Date {end} isn't after the Join Date {joined}; left empty."
+				"warning",
+				EMPLOYEES,
+				row,
+				f"{old_id}: End Date {end} isn't after the Join Date {joined}; left empty.",
 			)
 			end = None
 		promoted = to_date(row.get("Promoted Date"))
 		permanent = PERMANENT in (employment_type, EMPLOYMENT_TYPE_GUESSES.get(key(row.get("Type"))))
 		if permanent and not text(row.get("Employment Status")):
-			promoted, end = promoted or end, None  # the end of the first contract is when they became permanent
+			promoted, end = (
+				promoted or end,
+				None,
+			)  # the end of the first contract is when they became permanent
 		elif active and end and end < getdate(today()):
 			self.report.add(
-				"info", EMPLOYEES, row,
+				"info",
+				EMPLOYEES,
+				row,
 				f"{old_id}: contract ended on {end} but they are imported as Active. Renew it, or set them to Left.",
 			)
 		if not active and not end:
 			end = getdate(today())
-			self.report.add("warning", EMPLOYEES, row, f"{old_id}: inactive without an End Date; today was used.")
+			self.report.add(
+				"warning", EMPLOYEES, row, f"{old_id}: inactive without an End Date; today was used."
+			)
 		if text(row.get("Type")) and not employment_type:
 			self.report.add(
-				"warning", EMPLOYEES, row, f"{old_id}: Type '{text(row.get('Type'))}' isn't matched; left empty."
+				"warning",
+				EMPLOYEES,
+				row,
+				f"{old_id}: Type '{text(row.get('Type'))}' isn't matched; left empty.",
 			)
 		if text(row.get("Placement")) and not self.mapped("Placement", row.get("Placement")):
 			self.report.add(
-				"info", EMPLOYEES, row, f"{old_id}: Placement '{text(row.get('Placement'))}' isn't matched; left empty."
+				"info",
+				EMPLOYEES,
+				row,
+				f"{old_id}: Placement '{text(row.get('Placement'))}' isn't matched; left empty.",
 			)
 		return {
 			"employee_number": old_id,
@@ -353,7 +398,9 @@ class OldHRISImporter:
 			"relieving_date": None if active else end,
 			"company_email": mail if mail and not personal_mail else None,
 			"personal_email": mail if personal_mail else None,
-			"prefered_contact_email": ("Personal Email" if personal_mail else "Company Email") if mail else None,
+			"prefered_contact_email": ("Personal Email" if personal_mail else "Company Email")
+			if mail
+			else None,
 			"cell_number": text(row.get("Phone Number")),
 			"current_address": text(row.get("Address")),
 			"marital_status": marital_status(row.get("Status Kawin")),
@@ -395,7 +442,9 @@ class OldHRISImporter:
 			values.pop(field)
 		if self.company_of(row) != current.company:  # the department must be of the company they stay in
 			team = row.get("Team")
-			values["department"] = self.department(team, current.company) or existing_department(text(team), current.company)
+			values["department"] = self.department(team, current.company) or existing_department(
+				text(team), current.company
+			)
 		filled = {
 			field: value
 			for field, value in values.items()
@@ -430,13 +479,19 @@ class OldHRISImporter:
 				companies[key(row.get("Team"))].add(self.company_of(row))
 		for k, team in sorted(names.items()):
 			for company in sorted(companies[k] or {self.doc.default_company}):
-				self.each(TEAMS, [{"_row": ""}], lambda r, team=team, company=company: self.resolve_department(team, company))
+				self.each(
+					TEAMS,
+					[{"_row": ""}],
+					lambda r, team=team, company=company: self.resolve_department(team, company),
+				)
 
 	def resolve_department(self, team, company):
 		"""HR's match if it is the company's; else the company's department of the matched or the old name."""
 		matched = self.mapped("Team", team)
 		matched_company, matched_name = (
-			frappe.db.get_value("Department", matched, ["company", "department_name"]) if matched else (None, None)
+			frappe.db.get_value("Department", matched, ["company", "department_name"])
+			if matched
+			else (None, None)
 		)
 		department = (
 			(matched if matched_company == company else None)
@@ -444,14 +499,18 @@ class OldHRISImporter:
 			or existing_department(team, company)
 		)
 		if not department:
-			department = frappe.get_doc(
-				{
-					"doctype": "Department",
-					"department_name": matched_name or team,
-					"company": company,
-					"parent_department": "All Departments",
-				}
-			).insert(ignore_permissions=True).name
+			department = (
+				frappe.get_doc(
+					{
+						"doctype": "Department",
+						"department_name": matched_name or team,
+						"company": company,
+						"parent_department": "All Departments",
+					}
+				)
+				.insert(ignore_permissions=True)
+				.name
+			)
 			self.report.count("Departments created")
 			self.report.add("info", TEAMS, "", f"New department {department} for the old team '{team}'.")
 		self.departments[(key(team), company)] = department
@@ -504,7 +563,9 @@ class OldHRISImporter:
 			return None
 		if self.by_name is None:
 			self.by_name = defaultdict(list)
-			for e in frappe.get_all("Employee", fields=["name", "employee_name", "status"], order_by="status asc"):
+			for e in frappe.get_all(
+				"Employee", fields=["name", "employee_name", "status"], order_by="status asc"
+			):
 				self.by_name[person_name(e.employee_name)].append(e)
 
 		def one(matches):
@@ -538,15 +599,24 @@ class OldHRISImporter:
 			employee, mail = self.employees.get(text(row.get("Employee ID"))), email(row.get("Email"))
 			if not (employee and mail):
 				continue
-			current = frappe.db.get_value("Employee", employee, ["status", "user_id", "first_name", "last_name"], as_dict=True)
+			current = frappe.db.get_value(
+				"Employee", employee, ["status", "user_id", "first_name", "last_name"], as_dict=True
+			)
 			if current.status != "Active" or current.user_id:
 				continue
-			self.each(EMPLOYEES, [row], lambda r, e=employee, c=current, m=mail: self.create_login(e, c, m, r))
+			self.each(
+				EMPLOYEES, [row], lambda r, e=employee, c=current, m=mail: self.create_login(e, c, m, r)
+			)
 
 	def create_login(self, employee, current, mail, row):
 		roles = set(BASE_ROLES) | set(LOGIN_ROLES.get(key(row.get("HRIS Role")), []))
 		if frappe.db.exists("User", mail):
-			self.report.add("info", EMPLOYEES, row, f"{mail} already has a login; linked to {employee}, roles left as they are.")
+			self.report.add(
+				"info",
+				EMPLOYEES,
+				row,
+				f"{mail} already has a login; linked to {employee}, roles left as they are.",
+			)
 			roles = set(frappe.get_roles(mail))
 		else:
 			frappe.get_doc(
@@ -574,7 +644,9 @@ class OldHRISImporter:
 		for row, department in [(r, d) for r in rows for d in self.team_departments(r.get("Team Name"))]:
 			doc = frappe.get_doc("Department", department)
 			if doc.leave_approvers:
-				self.report.add("info", TEAMS, row, f"{department} already has leave approvers; left as they are.")
+				self.report.add(
+					"info", TEAMS, row, f"{department} already has leave approvers; left as they are."
+				)
 				continue
 			users = []
 			for column in ("Supervisor 1 ID", "Supervisor 2 ID"):
@@ -584,7 +656,10 @@ class OldHRISImporter:
 					users.append(user)
 			if not users:
 				self.report.add(
-					"warning", TEAMS, row, f"{department}: no supervisor with a login; set its leave approvers by hand."
+					"warning",
+					TEAMS,
+					row,
+					f"{department}: no supervisor with a login; set its leave approvers by hand.",
 				)
 				continue
 
@@ -619,7 +694,9 @@ class OldHRISImporter:
 				continue
 			total = to_number(row.get("Paid Leave Quota")) + to_number(row.get("Carried Over Quota"))
 			if (employee, year) in best:
-				self.report.add("warning", BALANCES, row, f"{employee}: a second {year} row; the larger quota is kept.")
+				self.report.add(
+					"warning", BALANCES, row, f"{employee}: a second {year} row; the larger quota is kept."
+				)
 				if total <= best[(employee, year)][1]:
 					continue
 			best[(employee, year)] = (row, total)
@@ -641,10 +718,17 @@ class OldHRISImporter:
 				self.report.count("Leave balances of employees without allocation (left out)")
 			elif overlap := overlapping_allocation(employee, leave_type, start, end):
 				self.report.add(
-					"info", BALANCES, row, f"{employee} already has {overlap} for {leave_type} in that period; left as it is."
+					"info",
+					BALANCES,
+					row,
+					f"{employee} already has {overlap} for {leave_type} in that period; left as it is.",
 				)
 			else:
-				self.each(BALANCES, [row], lambda r, e=employee, s=start, t=end, n=total, o=old_id: self.allocate(e, s, t, n, o))
+				self.each(
+					BALANCES,
+					[row],
+					lambda r, e=employee, s=start, t=end, n=total, o=old_id: self.allocate(e, s, t, n, o),
+				)
 
 	def allocate(self, employee, start, end, total, old_id):
 		doc = frappe.get_doc(
@@ -684,7 +768,10 @@ class OldHRISImporter:
 			end = to_date(row.get("End Date")) or start
 			if not (old_id and employee and start):
 				self.report.add(
-					"error", LEAVE_LOG, row, unknown(row, employee, ("Leave Log ID", old_id), ("Start Date", start))
+					"error",
+					LEAVE_LOG,
+					row,
+					unknown(row, employee, ("Leave Log ID", old_id), ("Start Date", start)),
 				)
 				continue
 			if end < start:
@@ -701,15 +788,24 @@ class OldHRISImporter:
 				continue
 			if clash := overlapping_leave(employee, start, end):
 				self.report.add(
-					"error", LEAVE_LOG, row, f"{old_id}: {employee} already has leave {clash} on these dates; not imported."
+					"error",
+					LEAVE_LOG,
+					row,
+					f"{old_id}: {employee} already has leave {clash} on these dates; not imported.",
 				)
 				continue
-			self.each(LEAVE_LOG, [row], lambda r, e=employee, s=start, t=end, o=old_id: self.leave_row(r, e, s, t, o))
+			self.each(
+				LEAVE_LOG,
+				[row],
+				lambda r, e=employee, s=start, t=end, o=old_id: self.leave_row(r, e, s, t, o),
+			)
 
 	def not_employed(self, employee, start, end=None):
 		"""True when the days fall wholly before the joining date or after the relieving date."""
 		if employee not in self.employment:
-			self.employment[employee] = frappe.db.get_value("Employee", employee, ["date_of_joining", "relieving_date"])
+			self.employment[employee] = frappe.db.get_value(
+				"Employee", employee, ["date_of_joining", "relieving_date"]
+			)
 		joined, left = self.employment[employee]
 		end = end or start
 		return bool((joined and end < getdate(joined)) or (left and start > getdate(left)))
@@ -748,13 +844,31 @@ class OldHRISImporter:
 					(self.doc.unpaid_leave_type, add_days(paid_end, 1), end, unpaid),
 				]
 			else:
-				parts = [(self.doc.annual_leave_type if paid else self.doc.unpaid_leave_type, start, end, paid + unpaid)]
+				parts = [
+					(
+						self.doc.annual_leave_type if paid else self.doc.unpaid_leave_type,
+						start,
+						end,
+						paid + unpaid,
+					)
+				]
 		for n, (leave_type, from_date, to_date_, days) in enumerate(parts):
-			self.insert_leave(employee, leave_type, from_date, to_date_, days, reason, row, old_id if n == 0 else f"{old_id}-unpaid")
+			self.insert_leave(
+				employee,
+				leave_type,
+				from_date,
+				to_date_,
+				days,
+				reason,
+				row,
+				old_id if n == 0 else f"{old_id}-unpaid",
+			)
 		self.report.count("Leave records")
 
 	def insert_leave(self, employee, leave_type, from_date, to_date_, days, reason, row, old_id):
-		emp = frappe.db.get_value("Employee", employee, ["employee_name", "company", "department"], as_dict=True)
+		emp = frappe.db.get_value(
+			"Employee", employee, ["employee_name", "company", "department"], as_dict=True
+		)
 		half_day = from_date == to_date_ and 0 < days < 1
 		doc = frappe.get_doc(
 			{
@@ -810,7 +924,9 @@ class OldHRISImporter:
 				self.report.count(f"Attendance rows '{text(row.get('Status'))}' (not needed)")
 				return
 			if not (employee and day and status):
-				self.report.add("error", sheet, row, unknown(row, employee, ("Date", day), ("Status", status)))
+				self.report.add(
+					"error", sheet, row, unknown(row, employee, ("Date", day), ("Status", status))
+				)
 				return
 			if key(row.get("Status")) == "absent" and employee in always_in:
 				self.report.count("Absent days of people with Automatic Check-in (left out)")
@@ -829,10 +945,14 @@ class OldHRISImporter:
 			if frappe.db.exists("Attendance", {"old_hris_id": old_id}):
 				self.report.count("Attendance already imported")
 				return
-			if frappe.db.exists("Attendance", {"employee": employee, "attendance_date": day, "docstatus": ("!=", 2)}):
+			if frappe.db.exists(
+				"Attendance", {"employee": employee, "attendance_date": day, "docstatus": ("!=", 2)}
+			):
 				self.report.count("Attendance days already in Frappe (left as they are)")
 				return
-			emp = frappe.db.get_value("Employee", employee, ["employee_name", "company", "department"], as_dict=True)
+			emp = frappe.db.get_value(
+				"Employee", employee, ["employee_name", "company", "department"], as_dict=True
+			)
 			# shift, In/Out Time and working hours as Frappe's own attendance has them (shift_details.py)
 			times = {
 				log_type: to_datetime(row.get(column), day)
@@ -872,7 +992,9 @@ class OldHRISImporter:
 							"skip_auto_attendance": 1,
 							"latitude": latitude if log_type == "IN" else None,
 							"longitude": longitude if log_type == "IN" else None,
-							"old_hris_photo_link": (text(row.get("Photo Link")) or None) if log_type == "IN" else None,
+							"old_hris_photo_link": (text(row.get("Photo Link")) or None)
+							if log_type == "IN"
+							else None,
 							**checkin_values(window),
 						}
 					)
@@ -910,7 +1032,10 @@ class existing_employees:
 			("name", self.by_name.get(key(name)) if key(name) else None),
 		):
 			if found and len(found) > 1:
-				return "ambiguous", f"{len(found)} employees in Frappe have the same {how} ({', '.join(sorted(found))})"
+				return (
+					"ambiguous",
+					f"{len(found)} employees in Frappe have the same {how} ({', '.join(sorted(found))})",
+				)
 			if found:
 				return next(iter(found)), how
 		return None, None
@@ -929,7 +1054,9 @@ def guess(doctype, old_value, default_company=None):
 	if doctype == "Department":
 		# a group (like Holding, over Director, Finance, HR) can hold people too; only the root can't
 		found = frappe.get_all(
-			"Department", filters={"name": ("!=", "All Departments")}, fields=["name", "department_name", "company", "is_group"]
+			"Department",
+			filters={"name": ("!=", "All Departments")},
+			fields=["name", "department_name", "company", "is_group"],
 		)
 		same = [d for d in found if key(d.department_name) == k]
 		if len(same) > 1:
@@ -965,7 +1092,11 @@ def special_leave_type(reason, fallback):
 	for word, type_word in SPECIAL_LEAVE_WORDS:
 		if word not in reason:
 			continue
-		found = [t for t in types if type_word in t.lower() and (type_word != "melahirkan" or "istri" not in t.lower())]
+		found = [
+			t
+			for t in types
+			if type_word in t.lower() and (type_word != "melahirkan" or "istri" not in t.lower())
+		]
 		if found:
 			return sorted(found, key=len)[0]
 	return fallback
@@ -1016,7 +1147,9 @@ def existing_department(team, company):
 		return None
 	found = sorted(
 		(d.department_name != team, d.name)  # the exact spelling first
-		for d in frappe.get_all("Department", filters={"company": company}, fields=["name", "department_name"])
+		for d in frappe.get_all(
+			"Department", filters={"company": company}, fields=["name", "department_name"]
+		)
 		if key(d.department_name) == key(team)
 	)
 	return found[0][1] if found else None

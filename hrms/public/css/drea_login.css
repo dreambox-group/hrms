@@ -115,7 +115,10 @@ body[data-path="login"] .page-card .es-button {
 	border-radius: 999px;
 	font-weight: 500;
 	font-size: 14px;
-	transition: background-color 0.1s, border-color 0.1s, transform 90ms cubic-bezier(0.16, 1, 0.3, 1);
+	transition:
+		background-color 0.1s,
+		border-color 0.1s,
+		transform 90ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 body[data-path="login"] .page-card .es-button[data-variant="solid"] {
 	background: var(--drea-primary);

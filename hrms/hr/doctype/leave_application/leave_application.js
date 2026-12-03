@@ -125,9 +125,11 @@ frappe.ui.form.on("Leave Application", {
 		const approvers = frm.doc.approvers || [];
 		let can_decide = false;
 		if (approvers.length) {
-			const mine = approvers.find((row) => row.approver === user && row.decision === "Pending");
+			const mine = approvers.find(
+				(row) => row.approver === user && row.decision === "Pending",
+			);
 			const regular_decided = approvers.some(
-				(row) => row.approval_level === "Regular" && row.decision !== "Pending"
+				(row) => row.approval_level === "Regular" && row.decision !== "Pending",
 			);
 			can_decide = Boolean(mine) && !(mine.approval_level === "Regular" && regular_decided);
 		} else {

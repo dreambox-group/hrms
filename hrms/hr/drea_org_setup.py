@@ -103,7 +103,9 @@ def apply(dry_run=True, employee_departments=None):
 
 
 def detach_companies(plan):
-	children = frappe.get_all("Company", filters={"parent_company": OLD_PARENT}, pluck="name", order_by="name")
+	children = frappe.get_all(
+		"Company", filters={"parent_company": OLD_PARENT}, pluck="name", order_by="name"
+	)
 	if not children:
 		return
 
@@ -126,7 +128,12 @@ def attach_parent_settings(plan, companies):
 		for company in companies:
 			if frappe.db.exists(
 				"Holiday List Assignment",
-				{"applicable_for": "Company", "assigned_to": company, "docstatus": 1, "from_date": ("<=", assignment.from_date)},
+				{
+					"applicable_for": "Company",
+					"assigned_to": company,
+					"docstatus": 1,
+					"from_date": ("<=", assignment.from_date),
+				},
 			):
 				continue
 
@@ -143,10 +150,14 @@ def attach_parent_settings(plan, companies):
 				doc.insert(ignore_permissions=True)
 				doc.submit()
 
-			plan.do(f"Holiday list {assignment.holiday_list} for {company} from {assignment.from_date}", assign)
+			plan.do(
+				f"Holiday list {assignment.holiday_list} for {company} from {assignment.from_date}", assign
+			)
 
 	for period in frappe.get_all(
-		"Leave Period", filters={"company": OLD_PARENT, "is_active": 1}, fields=["from_date", "to_date", "optional_holiday_list"]
+		"Leave Period",
+		filters={"company": OLD_PARENT, "is_active": 1},
+		fields=["from_date", "to_date", "optional_holiday_list"],
 	):
 		for company in companies:
 			if frappe.db.exists(
@@ -181,7 +192,9 @@ def clear_old_parent(plan):
 			)
 	for doctype in DELETED_WITH_OLD_PARENT:
 		for name in frappe.get_all(doctype, filters={"company": OLD_PARENT}, pluck="name"):
-			plan.do(f"Delete {doctype} {name!r} ({OLD_PARENT})", lambda d=doctype, n=name: delete_record(d, n))
+			plan.do(
+				f"Delete {doctype} {name!r} ({OLD_PARENT})", lambda d=doctype, n=name: delete_record(d, n)
+			)
 
 
 def remove_old_parent(plan):
@@ -273,7 +286,9 @@ def arrange_departments(plan):
 			if frappe.db.exists("Department", old):
 
 				def move(old=old, target=target, company=company, department_name=department_name):
-					frappe.db.set_value("Department", old, {"company": company, "department_name": department_name})
+					frappe.db.set_value(
+						"Department", old, {"company": company, "department_name": department_name}
+					)
 					frappe.clear_document_cache("Department", old)
 					frappe.rename_doc("Department", old, target, force=True, show_alert=False)
 
@@ -282,12 +297,19 @@ def arrange_departments(plan):
 
 				def create(department_name=department_name, company=company, is_group=is_group):
 					frappe.get_doc(
-						{"doctype": "Department", "department_name": department_name, "company": company, "is_group": is_group}
+						{
+							"doctype": "Department",
+							"department_name": department_name,
+							"company": company,
+							"is_group": is_group,
+						}
 					).insert(ignore_permissions=True)
 
 				plan.do(f"Create department {target!r} ({company})", create)
 
-		current = frappe.db.get_value("Department", target, ["parent_department", "is_group"], as_dict=True) or {}
+		current = (
+			frappe.db.get_value("Department", target, ["parent_department", "is_group"], as_dict=True) or {}
+		)
 		if current.get("parent_department") != parent_name or (current and current.is_group != is_group):
 
 			def place(target=target, parent_name=parent_name, is_group=is_group):
@@ -302,14 +324,19 @@ def arrange_departments(plan):
 		if frappe.db.exists("Department", name):
 			# its row in Drea Finance Settings > Departments -> Divisions goes first, or the delete is
 			# refused as linked (production, 28 Nov 2026: the separation patch had moved it there)
-			if frappe.db.exists("Drea Finance Department", {"parent": "Drea Finance Settings", "department": name}):
+			if frappe.db.exists(
+				"Drea Finance Department", {"parent": "Drea Finance Settings", "department": name}
+			):
 				plan.do(
 					f"Drea Finance Settings: drop the division row of department {name!r}",
 					lambda n=name: frappe.db.delete(
 						"Drea Finance Department", {"parent": "Drea Finance Settings", "department": n}
 					),
 				)
-			plan.do(f"Delete department {name!r}", lambda n=name: frappe.delete_doc("Department", n, ignore_permissions=True))
+			plan.do(
+				f"Delete department {name!r}",
+				lambda n=name: frappe.delete_doc("Department", n, ignore_permissions=True),
+			)
 
 
 # --- employment types, job titles, grades --------------------------------------------------------
@@ -363,7 +390,9 @@ def tidy_designations(plan):
 					ignore_permissions=True
 				),
 			)
-	wanted = set(NEW_DESIGNATIONS) | {f["designation"] for f in EMPLOYEE_FIXES.values() if f.get("designation")}
+	wanted = set(NEW_DESIGNATIONS) | {
+		f["designation"] for f in EMPLOYEE_FIXES.values() if f.get("designation")
+	}
 	for name in frappe.get_all("Designation", pluck="name", order_by="name"):
 		if name not in wanted:
 			delete_if_unused(plan, "Designation", name, "designation", quiet=True)
@@ -371,9 +400,15 @@ def tidy_designations(plan):
 
 def remove_grades(plan):
 	for employee in frappe.get_all("Employee", filters={"grade": ("is", "set")}, pluck="name"):
-		plan.do(f"Employee {employee}: no grade", lambda e=employee: frappe.db.set_value("Employee", e, "grade", None))
+		plan.do(
+			f"Employee {employee}: no grade",
+			lambda e=employee: frappe.db.set_value("Employee", e, "grade", None),
+		)
 	for name in frappe.get_all("Employee Grade", pluck="name"):
-		plan.do(f"Delete grade {name!r}", lambda n=name: frappe.delete_doc("Employee Grade", n, ignore_permissions=True))
+		plan.do(
+			f"Delete grade {name!r}",
+			lambda n=name: frappe.delete_doc("Employee Grade", n, ignore_permissions=True),
+		)
 
 
 def delete_if_unused(plan, doctype, name, employee_field, quiet=False):
@@ -416,7 +451,8 @@ def fix_employees(plan, employee_departments):
 		changes = {f: v for f, v in wanted.items() if current.get(f) != v}
 		if changes:
 			plan.do(
-				f"Employee {employee}: " + ", ".join(f"{f} {current.get(f)!r} -> {v!r}" for f, v in changes.items()),
+				f"Employee {employee}: "
+				+ ", ".join(f"{f} {current.get(f)!r} -> {v!r}" for f, v in changes.items()),
 				lambda e=employee, c=changes: frappe.db.set_value("Employee", e, c),
 			)
 
@@ -427,7 +463,9 @@ def fix_employees(plan, employee_departments):
 			continue
 		wanted = [full_name(n, DEPARTMENTS[n][0]) for n in names]
 		have = frappe.get_all(
-			"Employee Additional Department", filters={"parent": employee, "parenttype": "Employee"}, pluck="department"
+			"Employee Additional Department",
+			filters={"parent": employee, "parenttype": "Employee"},
+			pluck="department",
 		)
 		missing = [d for d in wanted if d not in have]
 		if missing:

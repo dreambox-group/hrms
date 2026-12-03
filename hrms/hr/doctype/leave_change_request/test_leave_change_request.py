@@ -42,7 +42,12 @@ class TestLeaveChangeRequest(HRMSTestSuite):
 		for employee in (self.employee, self.colleague):
 			applications = frappe.get_all("Leave Application", filters={"employee": employee}, pluck="name")
 			frappe.db.delete("Leave Application Approver", {"parent": ("in", applications or [""])})
-			for doctype in ("Leave Change Request", "Leave Application", "Leave Ledger Entry", "Leave Allocation"):
+			for doctype in (
+				"Leave Change Request",
+				"Leave Application",
+				"Leave Ledger Entry",
+				"Leave Allocation",
+			):
 				frappe.db.delete(doctype, {"employee": employee})
 		self.days = working_days(self.employee, 3)
 		make_allocation_record(
@@ -163,7 +168,9 @@ class TestLeaveChangeRequest(HRMSTestSuite):
 		# only HR decides, and only through Approve/Reject
 		frappe.set_user(HEAD)
 		try:
-			self.assertRaises(frappe.PermissionError, frappe.get_doc("Leave Change Request", name).decide, "Approved")
+			self.assertRaises(
+				frappe.PermissionError, frappe.get_doc("Leave Change Request", name).decide, "Approved"
+			)
 		finally:
 			frappe.set_user("Administrator")
 		request = frappe.get_doc("Leave Change Request", name)
@@ -199,9 +206,7 @@ class TestLeaveChangeRequest(HRMSTestSuite):
 		try:
 			history = get_team_leave_history()
 			self.assertIn(leave.name, [r.name for r in history["requests"]])
-			self.assertEqual(
-				{e["employee"] for e in history["employees"]}, {self.employee, self.colleague}
-			)
+			self.assertEqual({e["employee"] for e in history["employees"]}, {self.employee, self.colleague})
 			self.assertEqual(get_team_leave_history(employee=self.colleague)["requests"], [])
 			self.assertEqual(get_team_leave_history(status="Rejected")["requests"], [])
 

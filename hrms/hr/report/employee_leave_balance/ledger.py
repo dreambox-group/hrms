@@ -114,7 +114,9 @@ class LeaveLedger:
 					row.leaves
 					for row in self.entries(employee, leave_type)
 					if row.transaction_type == "Leave Allocation"
-					and (between(row.from_date, from_date, to_date) or between(row.to_date, from_date, to_date))
+					and (
+						between(row.from_date, from_date, to_date) or between(row.to_date, from_date, to_date)
+					)
 					and row.is_expired
 				)
 			)
@@ -277,7 +279,9 @@ class LeaveLedger:
 
 	def new_and_cf_taken(self, allocation, cf_expiry):
 		"""get_new_and_cf_leaves_taken"""
-		cf_taken = self.leaves_for_period(allocation.employee, allocation.leave_type, allocation.from_date, cf_expiry)
+		cf_taken = self.leaves_for_period(
+			allocation.employee, allocation.leave_type, allocation.from_date, cf_expiry
+		)
 		new_taken = self.leaves_for_period(
 			allocation.employee, allocation.leave_type, add_days(cf_expiry, 1), allocation.to_date
 		)
@@ -300,7 +304,9 @@ class LeaveLedger:
 		if cf_expiry and allocation.unused_leaves:
 			# get_remaining_leaves asks get_new_and_cf_leaves_taken itself: give it the answer
 			new_taken, cf_taken = self.new_and_cf_taken(allocation, cf_expiry)
-			return remaining_with(allocation, leaves_taken, date, cf_expiry, manually_expired, new_taken, cf_taken)
+			return remaining_with(
+				allocation, leaves_taken, date, cf_expiry, manually_expired, new_taken, cf_taken
+			)
 		return get_remaining_leaves(allocation, leaves_taken, date, cf_expiry, manually_expired).get(
 			"leave_balance"
 		)

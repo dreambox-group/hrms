@@ -8,10 +8,10 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, getdate, today
 
-from hrms.hr.doctype.leave_application.leave_calendar import set_leave_labels
-from hrms.hr.doctype.leave_change_request.leave_change_request import get_open_requests
-from hrms.hr.doctype.leave_application.leave_documents import get_missing_documents
 from hrms.hr.doctype.attendance_request.outside_office import get_declined
+from hrms.hr.doctype.leave_application.leave_calendar import set_leave_labels
+from hrms.hr.doctype.leave_application.leave_documents import get_missing_documents
+from hrms.hr.doctype.leave_change_request.leave_change_request import get_open_requests
 from hrms.hr.workforce_today import (
 	CHECKED_IN,
 	LATE,
@@ -225,7 +225,11 @@ def get_other_requests(company: str | None) -> list[dict]:
 	rows = [
 		("Expense Claim", _("Expense claims"), {"docstatus": 0, "approval_status": "Draft"}),
 		# HR's own, for days with no check-in; the supervisors decide on check-ins outside the office
-		("Attendance Request", _("Attendance requests"), {"docstatus": 0, "employee_checkin": ["is", "not set"]}),
+		(
+			"Attendance Request",
+			_("Attendance requests"),
+			{"docstatus": 0, "employee_checkin": ["is", "not set"]},
+		),
 		("Shift Request", _("Shift requests"), {"docstatus": 0, "status": "Draft"}),
 		("Employee Advance", _("Employee advances"), {"docstatus": 0}),
 	]

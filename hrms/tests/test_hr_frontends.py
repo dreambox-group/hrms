@@ -247,7 +247,9 @@ class TestHRFrontends(HRMSTestSuite):
 		self.assertTrue(rows["fe.away@example.com"]["days"][0]["on_leave"])
 		self.assertIn(self.shift.name, roster["shift_types"])
 		# a week has its weekly days off from the holiday list
-		self.assertTrue(any(day["day_off"] or day["holiday"] for day in rows["fe.ontime@example.com"]["days"]))
+		self.assertTrue(
+			any(day["day_off"] or day["holiday"] for day in rows["fe.ontime@example.com"]["days"])
+		)
 
 	def test_a_holiday_inside_a_leave_is_not_a_leave_day(self):
 		employee = self.employee("fe.away")
@@ -258,7 +260,9 @@ class TestHRFrontends(HRMSTestSuite):
 			(
 				d
 				for d in (add_days(getdate(), n) for n in range(3, 60))
-				if d not in taken and add_days(d, 1) not in taken and add_days(d, 1) <= getdate(holiday_list.to_date)
+				if d not in taken
+				and add_days(d, 1) not in taken
+				and add_days(d, 1) <= getdate(holiday_list.to_date)
 			),
 			None,
 		)

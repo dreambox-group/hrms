@@ -5,7 +5,7 @@
 
 The old HRIS rule, which the owner confirmed:
 
-- Someone who has worked 12 months by 1 January gets 12 days for that year, 1 Jan – 31 Dec.
+- Someone who has worked 12 months by 1 January gets 12 days for that year, 1 Jan - 31 Dec.
 - In the year someone reaches 12 months, they get one day for each month from that month to
   December (12-month date in September: 4 days, October: 3, December: 1), from that date.
 - Employee types without leave allocation in HR Settings (Intern, Freelance) get none.

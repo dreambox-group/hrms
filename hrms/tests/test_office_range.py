@@ -25,16 +25,21 @@ class TestOfficeRange(HRMSTestSuite):
 		frappe.set_user("Administrator")
 		frappe.db.set_single_value("HR Settings", "allow_geolocation_tracking", 1)
 		frappe.db.set_single_value("HR Settings", "leave_approval_by_levels", 1)
-		self.department = make_department("_Test OR Office", approvers=[(HEAD, "Required"), (LEAD, "Regular")])
+		self.department = make_department(
+			"_Test OR Office", approvers=[(HEAD, "Required"), (LEAD, "Regular")]
+		)
 		make_department("_Test OR Elsewhere", approvers=[(OTHER, "Required")])
 		self.employee = make_employee("or.staff@example.com", COMPANY, department=self.department)
 		for doctype in ("Attendance Request", "Employee Checkin"):
 			frappe.db.delete(doctype, {"employee": self.employee})
 		frappe.db.delete("Shift Assignment", {"employee": self.employee})
-		self.shift = setup_shift_type(shift_type="_Test OR Office Shift", start_time="08:00:00", end_time="17:00:00")
-		self.office = frappe.db.get_value("Shift Location", "_Test OR Office") or make_shift_location(
-			"_Test OR Office", 24, 72
-		).name
+		self.shift = setup_shift_type(
+			shift_type="_Test OR Office Shift", start_time="08:00:00", end_time="17:00:00"
+		)
+		self.office = (
+			frappe.db.get_value("Shift Location", "_Test OR Office")
+			or make_shift_location("_Test OR Office", 24, 72).name
+		)
 		make_shift_assignment(self.shift.name, self.employee, getdate(), shift_location=self.office)
 		self.time = datetime.combine(getdate(), get_time("10:00:00"))
 
@@ -78,9 +83,7 @@ class TestOfficeRange(HRMSTestSuite):
 		location = frappe.get_doc("Shift Location", self.office)
 		location.checkin_radius = 501
 		self.assertRaises(frappe.ValidationError, location.save)
-		self.assertEqual(
-			frappe.get_meta("Shift Location").get_field("checkin_radius").default, "500"
-		)
+		self.assertEqual(frappe.get_meta("Shift Location").get_field("checkin_radius").default, "500")
 
 	def test_office_without_coordinates_is_not_checked(self):
 		frappe.db.set_value("Shift Location", self.office, {"latitude": 0, "longitude": 0})

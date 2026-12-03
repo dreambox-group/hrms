@@ -1800,11 +1800,16 @@ def estimate_net_pay(payroll_entry: str) -> None:
 		for row in rows:
 			tried.add(row.name)
 			if row.net_pay and frappe.db.exists("Payroll Employee Detail", row.name):
-				frappe.db.set_value("Payroll Employee Detail", row.name, "net_pay", row.net_pay, update_modified=False)
+				frappe.db.set_value(
+					"Payroll Employee Detail", row.name, "net_pay", row.net_pay, update_modified=False
+				)
 		if not frappe.flags.in_test:
 			frappe.db.commit()
 	frappe.publish_realtime(
-		"drea_net_pay_estimated", {"payroll_entry": payroll_entry}, doctype="Payroll Entry", docname=payroll_entry
+		"drea_net_pay_estimated",
+		{"payroll_entry": payroll_entry},
+		doctype="Payroll Entry",
+		docname=payroll_entry,
 	)
 
 

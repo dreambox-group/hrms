@@ -54,8 +54,8 @@
 			`<p>${__("Something on this page did not load or save.")}</p>
 			<p class="text-muted">${__("What you typed is still here. Try again in a moment.")}</p>
 			<p class="text-muted">${__(
-				"If it keeps happening, tell your Drea HR admin. Copy details gives them what they need."
-			)}</p>`
+				"If it keeps happening, tell your Drea HR admin. Copy details gives them what they need.",
+			)}</p>`,
 		);
 		dialog.show();
 	};

@@ -43,7 +43,11 @@ def get_checkin_location(employee: str, shift: str | None, time) -> frappe._dict
 		"Shift Location", locations[0], ["name", "checkin_radius", "latitude", "longitude"], as_dict=True
 	)
 	# no radius = no check (working from home); no coordinates = the office isn't set up yet
-	if not location or cint(location.checkin_radius) <= 0 or not (flt(location.latitude) or flt(location.longitude)):
+	if (
+		not location
+		or cint(location.checkin_radius) <= 0
+		or not (flt(location.latitude) or flt(location.longitude))
+	):
 		return None
 	location.radius = cint(location.checkin_radius)
 	return location

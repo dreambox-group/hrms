@@ -50,7 +50,7 @@ def read_rows(worksheet):
 	for number, row in enumerate(values, start=2):
 		if not any(v not in (None, "") for v in row):
 			continue
-		record = {h: v for h, v in zip(header, row) if h}
+		record = {h: v for h, v in zip(header, row, strict=False) if h}
 		record["_row"] = number
 		records.append(record)
 	return records
@@ -78,7 +78,14 @@ def to_date(value):
 	if isinstance(value, date):
 		return value
 	value = text(value)
-	for fmt in ("%m/%d/%Y", "%m/%d/%Y %H:%M:%S", "%m/%d/%Y %H:%M", "%Y-%m-%d", "%Y-%m-%d %H:%M:%S", "%d-%b-%Y"):
+	for fmt in (
+		"%m/%d/%Y",
+		"%m/%d/%Y %H:%M:%S",
+		"%m/%d/%Y %H:%M",
+		"%Y-%m-%d",
+		"%Y-%m-%d %H:%M:%S",
+		"%d-%b-%Y",
+	):
 		try:
 			return datetime.strptime(value, fmt).date()
 		except ValueError:

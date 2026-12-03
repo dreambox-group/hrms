@@ -4,7 +4,7 @@
 """Next year's holiday list, made and assigned by itself (owner, 30 Nov 2026).
 
 Each CV follows one holiday list through a Holiday List Assignment, and a list covers one year
-(Indonesian: 19 Oct 2026 – 18 Oct 2027, like the pay months). An assignment stays in force after
+(Indonesian: 19 Oct 2026 - 18 Oct 2027, like the pay months). An assignment stays in force after
 its list ends, but the list has no dates then, so weekends would count as working days. On the
 day set on Drea Automation Settings (1 October, after the SKB 3 Menteri for the next year is out
 in September), this daily job makes the next list and assigns it from the day the current one ends:

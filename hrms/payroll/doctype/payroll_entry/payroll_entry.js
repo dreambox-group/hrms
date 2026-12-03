@@ -178,18 +178,28 @@ frappe.ui.form.on("Payroll Entry", {
 			const total = rows.reduce((sum, row) => sum + flt(row.net_pay), 0);
 			description = __("Everyone with a salary structure assignment for the month.") + " ";
 			description += waiting
-				? __("Working out each person's Net Pay ({0} to go, about a second each); the list updates by itself.", [waiting])
-				: __("Net Pay as of now, worked out like the salary slips: total {0}. It changes only if something changes before the slips are made (Additional Salary, attendance, leave).", [
-						format_currency(total, frm.doc.currency),
-					]);
+				? __(
+						"Working out each person's Net Pay ({0} to go, about a second each); the list updates by itself.",
+						[waiting],
+				  )
+				: __(
+						"Net Pay as of now, worked out like the salary slips: total {0}. It changes only if something changes before the slips are made (Additional Salary, attendance, leave).",
+						[format_currency(total, frm.doc.currency)],
+				  );
 		}
 		frm.set_df_property("employees", "description", description);
 		grid.refresh();
 	},
 
 	drea_fill_employees: function (frm) {
-		const ready = ["company", "payroll_frequency", "start_date", "end_date", "payroll_payable_account", "currency"]
-			.every((fieldname) => frm.doc[fieldname]);
+		const ready = [
+			"company",
+			"payroll_frequency",
+			"start_date",
+			"end_date",
+			"payroll_payable_account",
+			"currency",
+		].every((fieldname) => frm.doc[fieldname]);
 		if (frm.doc.docstatus !== 0 || !ready) return;
 		// the month and pay date arrive one after the other: fill once, when they have settled
 		clearTimeout(frm.__drea_fill);
@@ -272,9 +282,13 @@ frappe.ui.form.on("Payroll Entry", {
 					frm.reload_doc();
 					if (r.message) {
 						frappe.msgprint({
-							title: r.message.ok ? __("Drea Finance") : __("Drea Finance refused it"),
+							title: r.message.ok
+								? __("Drea Finance")
+								: __("Drea Finance refused it"),
 							indicator: r.message.ok ? "green" : "red",
-							message: frappe.utils.escape_html(r.message.message || "").replace(/\n/g, "<br>"),
+							message: frappe.utils
+								.escape_html(r.message.message || "")
+								.replace(/\n/g, "<br>"),
 						});
 					}
 				},
