@@ -4,8 +4,9 @@
 
 import frappe
 from frappe import _
+from frappe.utils import cint, flt
 
-from hrms.hr.doctype.leave_application.leave_application import get_leave_details
+from hrms.hr.report.employee_leave_balance.ledger import LeaveLedger
 
 
 def execute(filters=None):
@@ -56,15 +57,27 @@ def get_data(filters, leave_types):
 		fields=["name", "employee_name", "department", "user_id"],
 	)
 
+	# Drea (3 Dec 2026): everyone's leave ledger is read once and worked out in memory, as the Employee
+	# Leave Balance report does (ledger.py). get_leave_details asked ~13 queries per person, ~20 ms each
+	# on production. Each figure is get_leave_details' remaining_leaves: the balance on the date, counting
+	# all leave taken up to the allocation's end.
+	ledger = LeaveLedger([employee.name for employee in active_employees])
+	precision = cint(frappe.db.get_single_value("System Settings", "float_precision")) or 2
+
 	data = []
 	for employee in active_employees:
 		row = [employee.name, employee.employee_name, employee.department]
-		available_leave = get_leave_details(employee.name, filters.date)
 		for leave_type in leave_types:
 			remaining = 0
-			if leave_type in available_leave["leave_allocation"]:
+			allocation = ledger.allocation_records(employee.name, filters.date, leave_type)
+			if allocation:
 				# opening balance
-				remaining = available_leave["leave_allocation"][leave_type]["remaining_leaves"]
+				remaining = flt(
+					ledger.balance_on(
+						employee.name, leave_type, filters.date, to_date=allocation.to_date, consider_all=True
+					),
+					precision,
+				)
 
 			row += [remaining]
 

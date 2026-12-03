@@ -9,6 +9,7 @@ from frappe.utils import add_days, cint, date_diff, flt, get_datetime, getdate, 
 from erpnext.setup.doctype.employee.employee import get_holiday_list_for_employee
 
 from hrms.api import get_current_employee
+from hrms.utils.holiday_list import get_holiday_lists_for_employees
 
 NOTIFICATION_FIELDS = [
 	"name",
@@ -56,34 +57,57 @@ def get_attendance_month(from_date: str, to_date: str, employee: str | None = No
 
 def get_attendance_days(employee: str, from_date, to_date) -> list[dict]:
 	"""Each day between the dates: attendance, first check-in and holiday."""
-	attendance = {
-		row.attendance_date: row
-		for row in frappe.get_all(
-			"Attendance",
-			filters={
-				"employee": employee,
-				"docstatus": 1,
-				"attendance_date": ("between", [from_date, to_date]),
-			},
-			fields=["attendance_date", "status", "late_entry", "early_exit", "leave_type", "shift"],
-		)
-	}
+	return get_attendance_days_for([employee], from_date, to_date)[employee]
+
+
+def get_attendance_days_for(employees: list[str], from_date, to_date) -> dict[str, list[dict]]:
+	"""get_attendance_days for many people in five queries, not five per person (Drea, 3 Dec 2026:
+	production's database answers each query in ~20 ms, and Team history can cover everyone)."""
+	if not employees:
+		return {}
+	from_date, to_date = getdate(from_date), getdate(to_date)
+	names = list(employees)
+	attendance = {}
+	for row in frappe.get_all(
+		"Attendance",
+		filters={
+			"employee": ("in", names),
+			"docstatus": 1,
+			"attendance_date": ("between", [from_date, to_date]),
+		},
+		fields=["employee", "attendance_date", "status", "late_entry", "early_exit", "leave_type", "shift"],
+	):
+		attendance.setdefault(row.employee, {})[row.attendance_date] = row
 
 	first_in = {}
 	for log in frappe.get_all(
 		"Employee Checkin",
 		filters={
-			"employee": employee,
+			"employee": ("in", names),
 			"time": ("between", [get_datetime(from_date), get_datetime(add_days(to_date, 1))]),
 		},
-		fields=["time", "log_type"],
+		fields=["employee", "time", "log_type"],
 		order_by="time",
 	):
 		if log.log_type != "OUT":
-			first_in.setdefault(getdate(log.time), log.time)
+			first_in.setdefault(log.employee, {}).setdefault(getdate(log.time), log.time)
 
-	holidays = get_holidays_between(employee, from_date, to_date)
+	holiday_lists = get_holiday_lists_for_employees(employees)
+	holidays_by_list = get_holidays_by_list(set(holiday_lists.values()), from_date, to_date)
 
+	return {
+		employee: build_attendance_days(
+			from_date,
+			to_date,
+			attendance.get(employee, {}),
+			first_in.get(employee, {}),
+			holidays_by_list.get(holiday_lists.get(employee), {}),
+		)
+		for employee in employees
+	}
+
+
+def build_attendance_days(from_date, to_date, attendance: dict, first_in: dict, holidays: dict) -> list[dict]:
 	days = []
 	date = from_date
 	while date <= to_date:
@@ -138,14 +162,16 @@ def get_team_attendance(from_date: str, to_date: str) -> list[dict]:
 	from_date, to_date = getdate(from_date), getdate(to_date)
 	if date_diff(to_date, from_date) > 62:
 		frappe.throw(_("Ask for at most two months at a time."))
+	team = get_team(frappe.session.user)
+	days = get_attendance_days_for([member.name for member in team], from_date, to_date)
 	return [
 		{
 			"employee": member.name,
 			"employee_name": member.employee_name,
 			"department": member.department,
-			"counts": count_attendance(get_attendance_days(member.name, from_date, to_date)),
+			"counts": count_attendance(days[member.name]),
 		}
-		for member in get_team(frappe.session.user)
+		for member in team
 	]
 
 
@@ -211,18 +237,23 @@ def get_team_leave_history(employee: str | None = None, status: str | None = Non
 
 def get_holidays_between(employee: str, from_date, to_date) -> dict:
 	holiday_list = get_holiday_list_for_employee(employee, raise_exception=False)
-	if not holiday_list:
-		return {}
-	return {
-		row.holiday_date: frappe._dict(
+	return get_holidays_by_list({holiday_list} - {None}, from_date, to_date).get(holiday_list, {})
+
+
+def get_holidays_by_list(holiday_lists: set[str], from_date, to_date) -> dict[str, dict]:
+	"""{holiday list: {date: {description, weekly_off}}} between the dates, in one query."""
+	holidays = {}
+	if not holiday_lists:
+		return holidays
+	for row in frappe.get_all(
+		"Holiday",
+		filters={"parent": ("in", list(holiday_lists)), "holiday_date": ("between", [from_date, to_date])},
+		fields=["parent", "holiday_date", "description", "weekly_off"],
+	):
+		holidays.setdefault(row.parent, {})[row.holiday_date] = frappe._dict(
 			description=strip_html(row.description or "").strip(), weekly_off=row.weekly_off
 		)
-		for row in frappe.get_all(
-			"Holiday",
-			filters={"parent": holiday_list, "holiday_date": ("between", [from_date, to_date])},
-			fields=["holiday_date", "description", "weekly_off"],
-		)
-	}
+	return holidays
 
 
 # Holidays: read for the session employee's own list, which employees can't open directly
@@ -334,27 +365,13 @@ def get_roster(start_date: str | None = None, days: int = 7) -> dict:
 	for row in get_leave_on(names, start, end):
 		on_leave.setdefault(row.employee, []).append(row)
 
-	holidays_by_list = {}
+	# everyone's holiday list and its days in three queries, not two per person (3 Dec 2026)
+	holiday_lists = get_holiday_lists_for_employees(names)
+	holidays_by_list = get_holidays_by_list(set(holiday_lists.values()), start, end)
 	shift_types = set()
 	rows = []
 	for employee in employees:
-		holiday_list = get_holiday_list_for_employee(employee.name, raise_exception=False)
-		if holiday_list not in holidays_by_list:
-			holidays_by_list[holiday_list] = (
-				{
-					row.holiday_date: frappe._dict(
-						description=strip_html(row.description or "").strip(), weekly_off=row.weekly_off
-					)
-					for row in frappe.get_all(
-						"Holiday",
-						filters={"parent": holiday_list, "holiday_date": ("between", [start, end])},
-						fields=["holiday_date", "description", "weekly_off"],
-					)
-				}
-				if holiday_list
-				else {}
-			)
-		holidays = holidays_by_list[holiday_list]
+		holidays = holidays_by_list.get(holiday_lists.get(employee.name), {})
 
 		cells = []
 		for date in dates:

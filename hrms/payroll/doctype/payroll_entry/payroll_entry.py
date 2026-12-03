@@ -289,6 +289,9 @@ class PayrollEntry(Document):
 					estimate_net_pay,
 					payroll_entry=self.name,
 					queue="short",
+					# each person's would-be slip is ~55 queries (~1 s on production): 100 people need about
+					# two minutes, close to the short queue's 5-minute limit (3 Dec 2026)
+					timeout=1800,
 					job_id=f"drea_net_pay_estimate::{self.name}",
 					deduplicate=True,
 					enqueue_after_commit=True,
