@@ -48,7 +48,9 @@ def get_salary_slip_print_data(doc) -> dict:
 		deductions.append(line(_("Loan Repayment"), doc.total_loan_repayment))
 	deductions += attendance
 
-	company_paid = [line(row.salary_component, row.amount) for row in counted(doc.get("employer_contributions"))]
+	company_paid = [
+		line(row.salary_component, row.amount) for row in counted(doc.get("employer_contributions"))
+	]
 
 	rounded = not frappe.db.get_single_value("Payroll Settings", "disable_rounded_total")
 	return {

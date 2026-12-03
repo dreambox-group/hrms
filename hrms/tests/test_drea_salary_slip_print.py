@@ -45,7 +45,11 @@ def full_time_slip(**kwargs):
 		late_entry_days=3,
 		earnings=[row("Basic", 6_600_000)],
 		deductions=[
-			row("Unpaid Leave", 900_000, "min(B, base * (leave_without_pay + absent_days) / total_working_days)"),
+			row(
+				"Unpaid Leave",
+				900_000,
+				"min(B, base * (leave_without_pay + absent_days) / total_working_days)",
+			),
 			row("Late Penalty", 15_000, "late_entry_days * 5000"),
 		],
 		employer_contributions=[
@@ -92,7 +96,13 @@ class TestDreaSalarySlipPrint(IntegrationTestCase):
 		"""Older structures cut pay through earnings that depend on payment days."""
 		slip = full_time_slip(
 			earnings=[
-				row("Basic", 5_700_000, depends_on_payment_days=1, default_amount=6_600_000, additional_amount=0)
+				row(
+					"Basic",
+					5_700_000,
+					depends_on_payment_days=1,
+					default_amount=6_600_000,
+					additional_amount=0,
+				)
 			],
 			deductions=[row("Late Penalty", 15_000, "late_entry_days * 5000")],
 			employer_contributions=[],
@@ -101,7 +111,8 @@ class TestDreaSalarySlipPrint(IntegrationTestCase):
 
 		self.assertEqual(amounts(data["earnings"]), {"Basic": 6_600_000})
 		self.assertEqual(
-			amounts(data["deductions"]), {"Late Days": 15_000, "Absent Days": 300_000, "Unpaid Leave": 600_000}
+			amounts(data["deductions"]),
+			{"Late Days": 15_000, "Absent Days": 300_000, "Unpaid Leave": 600_000},
 		)
 		self.assertEqual(data["company_paid"], [])
 
