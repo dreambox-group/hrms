@@ -358,9 +358,16 @@ class TestEmployeeLeaveBalance(HRMSTestSuite):
 		frappe.get_doc(test_records[0]).insert()
 		for n in range(4):
 			employee = make_employee(f"test_emp_balance_q{n}@example.com", company="_Test Company")
-			make_allocation_record(employee=employee, from_date=self.year_start, to_date=self.year_end, leaves=10)
+			make_allocation_record(
+				employee=employee, from_date=self.year_start, to_date=self.year_end, leaves=10
+			)
 		filters = frappe._dict(
-			{"from_date": self.mid_year, "to_date": self.year_end, "company": "_Test Company", "consolidate_leave_types": 1}
+			{
+				"from_date": self.mid_year,
+				"to_date": self.year_end,
+				"company": "_Test Company",
+				"consolidate_leave_types": 1,
+			}
 		)
 		execute(filters)  # warm the caches
 

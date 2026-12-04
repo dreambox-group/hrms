@@ -50,14 +50,20 @@ def run(now: datetime | None = None):
 	now = get_datetime(now) if now else now_datetime()
 	today = now.date()
 	for employee in frappe.get_all(
-		"Employee", filters={FIELD: 1, "status": "Active"}, fields=["name", "date_of_joining", "relieving_date"]
+		"Employee",
+		filters={FIELD: 1, "status": "Active"},
+		fields=["name", "date_of_joining", "relieving_date"],
 	):
 		try:
 			process_employee(employee, now, today)
 			frappe.db.commit()  # nosemgrep: one employee at a time, so one failure does not undo the rest
 		except Exception:
 			frappe.db.rollback()
-			frappe.log_error(f"Automatic check-in failed for {employee.name}", reference_doctype="Employee", reference_name=employee.name)
+			frappe.log_error(
+				f"Automatic check-in failed for {employee.name}",
+				reference_doctype="Employee",
+				reference_name=employee.name,
+			)
 
 
 def process_employee(employee, now: datetime, today: date) -> list[str]:
@@ -86,7 +92,10 @@ def shifts_on(employee: str, day: date) -> list[frappe._dict]:
 	names = frappe.get_all(
 		"Shift Assignment",
 		filters={"employee": employee, "docstatus": 1, "status": "Active", "start_date": ["<=", day]},
-		or_filters=[["end_date", ">=", day], ["end_date", "=", None]],  # not "is not set": on Postgres that compares the date to ""
+		or_filters=[
+			["end_date", ">=", day],
+			["end_date", "=", None],
+		],  # not "is not set": on Postgres that compares the date to ""
 		pluck="shift_type",
 	)
 	if not names:
@@ -97,8 +106,14 @@ def shifts_on(employee: str, day: date) -> list[frappe._dict]:
 		shift = frappe.get_cached_value(
 			"Shift Type",
 			name,
-			["name", "start_time", "end_time", "holiday_list", "begin_check_in_before_shift_start_time",
-			 "allow_check_out_after_shift_end_time"],
+			[
+				"name",
+				"start_time",
+				"end_time",
+				"holiday_list",
+				"begin_check_in_before_shift_start_time",
+				"allow_check_out_after_shift_end_time",
+			],
 			as_dict=True,
 		)
 		if not shift or shift.start_time is None or shift.end_time is None:
@@ -131,7 +146,9 @@ def is_day_off(employee: str, day: date, shift) -> bool:
 
 	from hrms.utils.holiday_list import get_holiday_list_for_employee
 
-	holiday_list = shift.holiday_list or get_holiday_list_for_employee(employee, raise_exception=False, as_on=day)
+	holiday_list = shift.holiday_list or get_holiday_list_for_employee(
+		employee, raise_exception=False, as_on=day
+	)
 	return bool(holiday_list and is_holiday(holiday_list, day))
 
 

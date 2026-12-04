@@ -47,7 +47,11 @@ class TestWorkPattern(HRMSTestSuite):
 		self.ana = make_employee("wp.ana@example.com", COMPANY, department=self.finance)
 		self.budi = make_employee("wp.budi@example.com", COMPANY, department=self.digital)
 		for employee in (self.ana, self.budi):
-			frappe.db.set_value("Employee", employee, {"department": frappe.db.get_value("Employee", employee, "department"), "work_pattern": None})
+			frappe.db.set_value(
+				"Employee",
+				employee,
+				{"department": frappe.db.get_value("Employee", employee, "department"), "work_pattern": None},
+			)
 			frappe.db.delete("Shift Assignment", {"employee": employee})
 			frappe.db.delete("Shift Schedule Assignment", {"employee": employee})
 
@@ -76,9 +80,16 @@ class TestWorkPattern(HRMSTestSuite):
 	def test_schedules_named_after_the_team(self):
 		doc = self.pattern("_TFinance", ["Tuesday", "Friday"], [self.finance])
 		self.assertEqual((doc.wfo_schedule, doc.wfh_schedule), ("WFO _TFinance", "WFH _TFinance"))
-		days = lambda name: sorted(
-			frappe.get_all("Assignment Rule Day", filters={"parent": name, "parenttype": "Shift Schedule"}, pluck="day")
-		)
+
+		def days(name):
+			return sorted(
+				frappe.get_all(
+					"Assignment Rule Day",
+					filters={"parent": name, "parenttype": "Shift Schedule"},
+					pluck="day",
+				)
+			)
+
 		self.assertEqual(days("WFO _TFinance"), ["Friday", "Tuesday"])
 		self.assertEqual(days("WFH _TFinance"), ["Monday", "Thursday", "Wednesday"])
 		self.assertEqual(frappe.db.get_value("Shift Schedule", "WFH _TFinance", "shift_type"), "WFH")
@@ -100,7 +111,11 @@ class TestWorkPattern(HRMSTestSuite):
 		self.pattern("_TFinance", ["Tuesday", "Friday"], [self.finance])
 		self.assertEqual(self.schedules_of(self.ana, enabled=0), ["WFH _TFinance", "WFO _TFinance"])
 		self.assertEqual(
-			frappe.db.get_value("Shift Schedule Assignment", {"employee": self.ana, "shift_schedule": "WFO _TFinance"}, "shift_location"),
+			frappe.db.get_value(
+				"Shift Schedule Assignment",
+				{"employee": self.ana, "shift_schedule": "WFO _TFinance"},
+				"shift_location",
+			),
 			OFFICE,
 		)
 		self.assertFalse(frappe.db.exists("Shift Assignment", {"employee": self.ana}))
@@ -184,7 +199,9 @@ class TestWorkPattern(HRMSTestSuite):
 		sync_all()
 		self.assertEqual(self.schedules_of(self.ana, enabled=1), [])
 		self.assertFalse(
-			frappe.db.exists("Shift Assignment", {"employee": self.ana, "docstatus": 1, "start_date": (">", today())})
+			frappe.db.exists(
+				"Shift Assignment", {"employee": self.ana, "docstatus": 1, "start_date": (">", today())}
+			)
 		)
 
 	def test_hr_changes_stay(self):

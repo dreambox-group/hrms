@@ -14,7 +14,9 @@ from hrms.hr.doctype.compensatory_leave_request.cuti_pengganti import (
 	expire_unused,
 	get_requests_waiting_for,
 )
-from hrms.hr.doctype.holiday_list_assignment.test_holiday_list_assignment import create_holiday_list_assignment
+from hrms.hr.doctype.holiday_list_assignment.test_holiday_list_assignment import (
+	create_holiday_list_assignment,
+)
 from hrms.hr.doctype.leave_application.leave_application import get_leave_balance_on
 from hrms.hr.doctype.leave_application.test_leave_approval_levels import make_department
 from hrms.hr.utils import get_holiday_dates_for_employee
@@ -59,11 +61,20 @@ class TestCutiPengganti(HRMSTestSuite):
 			}
 		)
 		holiday_list.save()
-		frappe.db.delete("Holiday List Assignment", {"assigned_to": self.employee, "holiday_list": ("!=", HOLIDAYS)})
+		frappe.db.delete(
+			"Holiday List Assignment", {"assigned_to": self.employee, "holiday_list": ("!=", HOLIDAYS)}
+		)
 		create_holiday_list_assignment("Employee", self.employee, HOLIDAYS, COMPANY)
-		requests = frappe.get_all("Compensatory Leave Request", filters={"employee": self.employee}, pluck="name")
+		requests = frappe.get_all(
+			"Compensatory Leave Request", filters={"employee": self.employee}, pluck="name"
+		)
 		frappe.db.delete("Leave Application Approver", {"parent": ("in", requests or [""])})
-		for doctype in ("Compensatory Leave Request", "Leave Application", "Leave Ledger Entry", "Leave Allocation"):
+		for doctype in (
+			"Compensatory Leave Request",
+			"Leave Application",
+			"Leave Ledger Entry",
+			"Leave Allocation",
+		):
 			frappe.db.delete(doctype, {"employee": self.employee})
 
 	def tearDown(self):
@@ -127,7 +138,10 @@ class TestCutiPengganti(HRMSTestSuite):
 		second = self.request(1)
 		self.decide(second, LEAD2, "Approved")
 		self.decide(second, HEAD, "Approved")
-		self.assertEqual(frappe.db.get_value("Compensatory Leave Request", second, "leave_allocation"), doc.leave_allocation)
+		self.assertEqual(
+			frappe.db.get_value("Compensatory Leave Request", second, "leave_allocation"),
+			doc.leave_allocation,
+		)
 		self.assertEqual(self.balance(), 2)
 
 	def test_anyone_rejecting_rejects(self):
@@ -171,9 +185,13 @@ class TestCutiPengganti(HRMSTestSuite):
 		names = self.request_days([9, 8], "Two-day event")
 		self.assertEqual(len(names), 2)
 		docs = [frappe.get_doc("Compensatory Leave Request", name) for name in names]
-		self.assertEqual([getdate(d.work_from_date) for d in docs], [add_days(getdate(), -9), add_days(getdate(), -8)])
+		self.assertEqual(
+			[getdate(d.work_from_date) for d in docs], [add_days(getdate(), -9), add_days(getdate(), -8)]
+		)
 		# each day is its own request with its own expiry
-		self.assertEqual([getdate(d.expires_on) for d in docs], [add_months(d.work_from_date, 3) for d in docs])
+		self.assertEqual(
+			[getdate(d.expires_on) for d in docs], [add_months(d.work_from_date, 3) for d in docs]
+		)
 		self.assertTrue(all(d.work_from_date == d.work_end_date and d.status == "Open" for d in docs))
 
 	def test_each_request_expires_on_its_own(self):

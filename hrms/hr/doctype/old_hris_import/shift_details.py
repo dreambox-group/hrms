@@ -25,7 +25,9 @@ def import_shift():
 	"""The WFH Shift Type, looked up once per request (production's database answers in ~20 ms)."""
 	if "drea_import_shift" not in frappe.local.cache:
 		frappe.local.cache["drea_import_shift"] = (
-			frappe.get_doc("Shift Type", IMPORT_SHIFT) if frappe.db.exists("Shift Type", IMPORT_SHIFT) else None
+			frappe.get_doc("Shift Type", IMPORT_SHIFT)
+			if frappe.db.exists("Shift Type", IMPORT_SHIFT)
+			else None
 		)
 	return frappe.local.cache["drea_import_shift"]
 

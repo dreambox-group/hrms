@@ -28,6 +28,7 @@ add_to_apps_screen = [
 # Includes in <head>
 # ------------------
 
+
 # include js, css files in header of desk.html
 # Files that are not bundled get ?v=<a short fingerprint of the file>: it changes by itself when
 # the file changes, so browsers (which keep /assets files 12 hours) fetch the new one.

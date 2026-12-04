@@ -109,8 +109,6 @@ jobs:
       - name: Run Patch Tests
         run: |
           cd ~/frappe-bench/
-          bench remove-app payments --force
-          bench remove-app lending --force
           jq 'del(.install_apps)' ~/frappe-bench/sites/test_site/site_config.json > tmp.json
           mv tmp.json ~/frappe-bench/sites/test_site/site_config.json
 
@@ -149,10 +147,11 @@ jobs:
 
           update_to_version 15 3.13
 
+          # then to what Drea HR's production runs (keep in step with .github/helper/install.sh)
           echo "Updating to latest version"
-          git -C "apps/frappe" fetch --depth 1 upstream "${GITHUB_BASE_REF:-${GITHUB_REF##*/}}"
-          git -C "apps/frappe" checkout -q -f FETCH_HEAD
-          git -C "apps/erpnext" fetch --depth 1 upstream "${GITHUB_BASE_REF:-${GITHUB_REF##*/}}"
+          git -C "apps/frappe" fetch --depth 1 upstream tag v16.50.0
+          git -C "apps/frappe" checkout -q -f v16.50.0
+          git -C "apps/erpnext" fetch --depth 1 https://github.com/dreambox-group/erpnext fix/postgres-picklists-2026-11-24
           git -C "apps/erpnext" checkout -q -f FETCH_HEAD
           git -C "apps/hrms" checkout -q -f "$GITHUB_SHA"
 

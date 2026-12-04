@@ -41,7 +41,11 @@ class WorkPattern(Document):
 			frappe.throw(_("A department is listed twice."))
 		elsewhere = frappe.get_all(
 			"Work Pattern Department",
-			filters={"department": ("in", mine or [""]), "parenttype": "Work Pattern", "parent": ("!=", self.name)},
+			filters={
+				"department": ("in", mine or [""]),
+				"parenttype": "Work Pattern",
+				"parent": ("!=", self.name),
+			},
 			fields=["department", "parent"],
 		)
 		if elsewhere:
@@ -85,7 +89,9 @@ class WorkPattern(Document):
 	def on_trash(self):
 		users = frappe.get_all("Employee", filters={"work_pattern": self.name}, pluck="name", limit=3)
 		if users:
-			frappe.throw(_("{0} still name this work pattern on their Employee record.").format(", ".join(users)))
+			frappe.throw(
+				_("{0} still name this work pattern on their Employee record.").format(", ".join(users))
+			)
 		for row in self.departments:
 			row.department = None
 		frappe.db.delete("Work Pattern Department", {"parent": self.name, "parenttype": "Work Pattern"})
@@ -93,7 +99,9 @@ class WorkPattern(Document):
 
 
 def schedule_is(name: str, shift_type: str, days: list[str]) -> bool:
-	schedule = frappe.db.get_value("Shift Schedule", name, ["shift_type", "docstatus", "frequency"], as_dict=True)
+	schedule = frappe.db.get_value(
+		"Shift Schedule", name, ["shift_type", "docstatus", "frequency"], as_dict=True
+	)
 	if not schedule or schedule.docstatus != 1 or schedule.shift_type != shift_type:
 		return False
 	if schedule.frequency != "Every Week":
@@ -294,7 +302,9 @@ def sync_pattern(pattern: str) -> None:
 
 	departments = []
 	for department in frappe.get_all(
-		"Work Pattern Department", filters={"parent": pattern, "parenttype": "Work Pattern"}, pluck="department"
+		"Work Pattern Department",
+		filters={"parent": pattern, "parenttype": "Work Pattern"},
+		pluck="department",
 	):
 		departments += [department, *get_descendants_of("Department", department)]
 	covered = set(
@@ -305,12 +315,12 @@ def sync_pattern(pattern: str) -> None:
 			pluck="name",
 		)
 	)
-	schedules = frappe.get_all(
-		"Shift Schedule", filters={"name": ("like", f"% {pattern}%")}, pluck="name"
-	)
+	schedules = frappe.get_all("Shift Schedule", filters={"name": ("like", f"% {pattern}%")}, pluck="name")
 	before = set(
 		frappe.get_all(
-			"Shift Schedule Assignment", filters={"shift_schedule": ("in", schedules or [""])}, pluck="employee"
+			"Shift Schedule Assignment",
+			filters={"shift_schedule": ("in", schedules or [""])},
+			pluck="employee",
 		)
 	)
 	for employee in sorted(covered | before):

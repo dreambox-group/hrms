@@ -343,7 +343,10 @@ def get_roster(start_date: str | None = None, days: int = 7) -> dict:
 	names = [e.name for e in employees]
 	default_shifts = dict(
 		frappe.get_all(
-			"Employee", filters={"name": ("in", names or [""])}, fields=["name", "default_shift"], as_list=True
+			"Employee",
+			filters={"name": ("in", names or [""])},
+			fields=["name", "default_shift"],
+			as_list=True,
 		)
 	)
 	assignments = {}

@@ -25,11 +25,15 @@ frappe.listview_settings["Work Pattern"] = {
 			const names = people
 				.map(
 					(p) =>
-						`${frappe.utils.escape_html(p.employee_name)} (${frappe.utils.escape_html(p.department || __("no department"))})`,
+						`${frappe.utils.escape_html(p.employee_name)} (${frappe.utils.escape_html(
+							p.department || __("no department"),
+						)})`,
 				)
 				.join(", ");
 			listview.page.add_inner_message(
-				`<span class="text-warning">${__("No work pattern, so no shifts: {0}", [names])}</span>`,
+				`<span class="text-warning">${__("No work pattern, so no shifts: {0}", [
+					names,
+				])}</span>`,
 			);
 		});
 	},

@@ -80,7 +80,9 @@ hrms.correct_attendance = function (names, after) {
 				`${__("Left as they were: {0}", [skipped.length])}<ul>${skipped
 					.map(
 						(row) =>
-							`<li>${frappe.utils.escape_html(row.employee_name || "")} (${row.attendance}): ${frappe.utils.escape_html(row.reason)}</li>`,
+							`<li>${frappe.utils.escape_html(row.employee_name || "")} (${
+								row.attendance
+							}): ${frappe.utils.escape_html(row.reason)}</li>`,
 					)
 					.join("")}</ul>`,
 			);

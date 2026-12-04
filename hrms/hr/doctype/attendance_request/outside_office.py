@@ -119,9 +119,9 @@ def notify_supervisors(doc, checkin) -> None:
 			user,
 			employee_user,
 			doc,
-			_("{0} checked in outside the office ({1}). Accept or decline it today; if nobody decides, it counts as present.").format(
-				bold(doc.employee_name), checkin.outside_office_reason
-			),
+			_(
+				"{0} checked in outside the office ({1}). Accept or decline it today; if nobody decides, it counts as present."
+			).format(bold(doc.employee_name), checkin.outside_office_reason),
 		)
 
 
@@ -153,7 +153,9 @@ def is_on_leave(employee: str, date) -> bool:
 		},
 		fields=["half_day", "half_day_date"],
 	):
-		if not (cint(leave.half_day) and leave.half_day_date and getdate(leave.half_day_date) == getdate(date)):
+		if not (
+			cint(leave.half_day) and leave.half_day_date and getdate(leave.half_day_date) == getdate(date)
+		):
 			return True
 	return False
 
@@ -197,7 +199,8 @@ def validate_request(doc) -> None:
 		)
 	if not doc.is_new() and not deciding(doc) and not is_hr():
 		frappe.throw(
-			_("Only the employee's supervisors decide on a check-in outside the office."), frappe.PermissionError
+			_("Only the employee's supervisors decide on a check-in outside the office."),
+			frappe.PermissionError,
 		)
 	if not deciding(doc):
 		doc.status = "Open"
@@ -207,11 +210,13 @@ def validate_request(doc) -> None:
 def before_submit(doc) -> None:
 	if doc.status not in ("Approved", "Rejected"):
 		frappe.throw(
-			_("The employee's supervisors haven't decided on this check-in yet."), exc=OutsideOfficeRequestError
+			_("The employee's supervisors haven't decided on this check-in yet."),
+			exc=OutsideOfficeRequestError,
 		)
 	if not deciding(doc):
 		frappe.throw(
-			_("Only the employee's supervisors decide on a check-in outside the office."), frappe.PermissionError
+			_("Only the employee's supervisors decide on a check-in outside the office."),
+			frappe.PermissionError,
 		)
 
 
@@ -411,7 +416,12 @@ def get_requests_waiting_for(user: str) -> list[dict]:
 		return []
 	rows = frappe.get_all(
 		DOCTYPE,
-		filters={"name": ("in", list(waiting)), "docstatus": 0, "status": "Open", "from_date": getdate(today())},
+		filters={
+			"name": ("in", list(waiting)),
+			"docstatus": 0,
+			"status": "Open",
+			"from_date": getdate(today()),
+		},
 		fields=["name", "employee", "employee_name", "department", "from_date", "employee_checkin"],
 		order_by="creation",
 	)
@@ -437,7 +447,11 @@ def get_declined(since, company: str | None = None) -> list[dict]:
 	declined_by = {}
 	for row in frappe.get_all(
 		"Leave Application Approver",
-		filters={"parenttype": DOCTYPE, "parent": ("in", [r.name for r in rows] or [""]), "decision": "Rejected"},
+		filters={
+			"parenttype": DOCTYPE,
+			"parent": ("in", [r.name for r in rows] or [""]),
+			"decision": "Rejected",
+		},
 		fields=["parent", "approver", "approver_name"],
 		order_by="idx",
 	):
@@ -451,7 +465,12 @@ def get_day_status(employee: str, date) -> str | None:
 	"""Open / Approved / Rejected for the employee's check-in outside the office that day."""
 	return frappe.db.get_value(
 		DOCTYPE,
-		{"employee": employee, "employee_checkin": ("is", "set"), "from_date": getdate(date), "docstatus": ("<", 2)},
+		{
+			"employee": employee,
+			"employee_checkin": ("is", "set"),
+			"from_date": getdate(date),
+			"docstatus": ("<", 2),
+		},
 		"status",
 	)
 
@@ -462,7 +481,14 @@ def add_checkin_details(rows: list[dict]) -> list[dict]:
 		for row in frappe.get_all(
 			"Employee Checkin",
 			filters={"name": ("in", [r.employee_checkin for r in rows] or [""])},
-			fields=["name", "time", "shift", "office_distance", "outside_office_reason", "outside_office_note"],
+			fields=[
+				"name",
+				"time",
+				"shift",
+				"office_distance",
+				"outside_office_reason",
+				"outside_office_note",
+			],
 		)
 	}
 	for row in rows:

@@ -39,7 +39,7 @@
 					<span class="drea-pager-range"></span>
 					<nav class="drea-pager-pages" aria-label="${__("Pages")}"></nav>
 				</div>
-			</div>`
+			</div>`,
 		).hide();
 		this.$frappe_list.append(this.$paging_area);
 
@@ -89,7 +89,10 @@
 					const total = await frappe.db.count(this.doctype, {
 						filters: this.get_filters_for_args(),
 					});
-					this.start = Math.max(0, (Math.ceil(total / this.page_length) - 1) * this.page_length);
+					this.start = Math.max(
+						0,
+						(Math.ceil(total / this.page_length) - 1) * this.page_length,
+					);
 					// Frappe skips a load whose arguments repeat within 3 seconds, and throttles
 					// this.refresh() to once a second (it would hand back the running promise)
 					this.last_args = null;

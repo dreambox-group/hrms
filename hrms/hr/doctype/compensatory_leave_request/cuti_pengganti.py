@@ -94,7 +94,14 @@ def set_approvers(doc) -> None:
 			for row in frappe.get_all(
 				"Leave Application Approver",
 				filters={"parent": doc.name, "parenttype": doc.doctype, "decision": ("!=", "Pending")},
-				fields=["approver", "approver_name", "approval_level", "department", "decision", "decided_on"],
+				fields=[
+					"approver",
+					"approver_name",
+					"approval_level",
+					"department",
+					"decision",
+					"decided_on",
+				],
 				order_by="idx",
 			)
 		}
@@ -170,7 +177,9 @@ def before_submit(doc) -> None:
 	if doc.status not in ("Approved", "Rejected"):
 		frappe.throw(_("Approve or reject the request before submitting it."), exc=CutiPenggantiError)
 	if not doc.flags.supervisor_decision and not is_hr():
-		frappe.throw(_("Only the employee's supervisors or HR can decide on this request."), frappe.PermissionError)
+		frappe.throw(
+			_("Only the employee's supervisors or HR can decide on this request."), frappe.PermissionError
+		)
 	if doc.status == "Approved" and doc.expires_on and getdate(doc.expires_on) < getdate(today()):
 		frappe.throw(
 			_("The days for {0} expired on {1}, so they can't be approved any more.").format(
@@ -246,7 +255,9 @@ def get_carrier_allocation(doc, days: float):
 			"from_date": getdate(doc.work_from_date),
 			"to_date": add_days(add_years(getdate(doc.work_from_date), CARRIER_YEARS), -1),
 			"new_leaves_allocated": days,
-			"description": _("Cuti Pengganti: days off for overtime. Each request's days expire on their own."),
+			"description": _(
+				"Cuti Pengganti: days off for overtime. Each request's days expire on their own."
+			),
 		}
 	)
 	allocation.flags.ignore_permissions = True
@@ -448,7 +459,17 @@ def get_requests_waiting_for(user: str) -> list[dict]:
 	requests = frappe.get_all(
 		"Compensatory Leave Request",
 		filters={"name": ("in", list(waiting) or [""]), "docstatus": 0, "status": "Open"},
-		fields=["name", "employee", "employee_name", "department", "work_from_date", "work_end_date", "half_day", "reason", "expires_on"],
+		fields=[
+			"name",
+			"employee",
+			"employee_name",
+			"department",
+			"work_from_date",
+			"work_end_date",
+			"half_day",
+			"reason",
+			"expires_on",
+		],
 		order_by="work_from_date",
 	)
 	for row in requests:

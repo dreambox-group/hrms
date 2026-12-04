@@ -54,10 +54,12 @@ class TestBulkSalaryStructureAssignment(HRMSTestSuite):
 		self.assertNotIn(self.emp4, employee_names)
 		# employee_name advanced filter applied
 		self.assertNotIn(self.emp5, employee_names)
+		# by employee: the list has no set order (MariaDB and Postgres return it differently)
+		base = {d.employee: d.base for d in employees}
 		# employee grade default base pay fetched
-		self.assertEqual(employees[0].base, self.grade.default_base_pay)
+		self.assertEqual(base[self.emp1], self.grade.default_base_pay)
 		# no employee grade
-		self.assertEqual(employees[1].base, 0)
+		self.assertEqual(base[self.emp3], 0)
 		self.assertEqual(len(employees), 2)
 
 	def test_bulk_assign_structure(self):

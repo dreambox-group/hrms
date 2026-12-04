@@ -29,20 +29,27 @@
 
 	function initials(name) {
 		const parts = (name || "").trim().split(/\s+/).filter(Boolean);
-		return ((parts[0] || "?")[0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+		return (
+			(parts[0] || "?")[0] + (parts.length > 1 ? parts[parts.length - 1][0] : "")
+		).toUpperCase();
 	}
 
 	function avatar_html() {
 		const info = (frappe.user_info && frappe.user_info(frappe.session.user)) || {};
 		const name = frappe.session.user_fullname || info.fullname || frappe.session.user;
 		if (info.image) {
-			return `<span class="drea-topbar__avatar"><img src="${esc(info.image)}" alt=""></span>`;
+			return `<span class="drea-topbar__avatar"><img src="${esc(
+				info.image,
+			)}" alt=""></span>`;
 		}
-		return `<span class="drea-topbar__avatar" aria-hidden="true">${esc(initials(name))}</span>`;
+		return `<span class="drea-topbar__avatar" aria-hidden="true">${esc(
+			initials(name),
+		)}</span>`;
 	}
 
 	function build() {
-		if (document.querySelector(".drea-topbar") || !document.querySelector(".main-section")) return;
+		if (document.querySelector(".drea-topbar") || !document.querySelector(".main-section"))
+			return;
 		const name = frappe.session.user_fullname || frappe.session.user;
 		const is_mac = frappe.utils.is_mac && frappe.utils.is_mac();
 		const unread = (frappe.boot && frappe.boot.notification_unread_count) || 0;
@@ -97,14 +104,22 @@
 		const watch = document.querySelector(".body-sidebar .notification-count");
 		if (watch) {
 			new MutationObserver(() => {
-				$bar.find(".drea-topbar__bell").toggleClass("has-unread", !watch.classList.contains("hidden"));
+				$bar.find(".drea-topbar__bell").toggleClass(
+					"has-unread",
+					!watch.classList.contains("hidden"),
+				);
 			}).observe(watch, { attributes: true, attributeFilter: ["class"] });
 		}
 	}
 
 	// the desk builds its frame after boot; try until the frame exists
 	function when_ready(tries) {
-		if (window.frappe && frappe.session && document.querySelector(".main-section") && frappe.app) {
+		if (
+			window.frappe &&
+			frappe.session &&
+			document.querySelector(".main-section") &&
+			frappe.app
+		) {
 			build();
 		} else if (tries > 0) {
 			setTimeout(() => when_ready(tries - 1), 150);

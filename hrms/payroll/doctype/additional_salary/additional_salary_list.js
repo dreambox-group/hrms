@@ -30,7 +30,9 @@ frappe.listview_settings["Additional Salary"] = {
 						fieldtype: "Date",
 						label: __("Pay with the payroll of"),
 						reqd: 1,
-						description: __("A day in the pay period that pays THR, before Hari Raya."),
+						description: __(
+							"A day in the pay period that pays THR, before Hari Raya.",
+						),
 					},
 				],
 				primary_action_label: __("Make Drafts"),
@@ -45,12 +47,16 @@ frappe.listview_settings["Additional Salary"] = {
 							dialog.hide();
 							const list = (items) =>
 								items.length
-									? `<ul>${items.map((i) => `<li>${frappe.utils.escape_html(i)}</li>`).join("")}</ul>`
+									? `<ul>${items
+											.map((i) => `<li>${frappe.utils.escape_html(i)}</li>`)
+											.join("")}</ul>`
 									: `<p>${__("None")}</p>`;
 							frappe.msgprint({
 								title: __("THR drafts"),
 								message:
-									`<p><b>${__("Made, as drafts to check and submit")}</b></p>${list(message.made)}` +
+									`<p><b>${__(
+										"Made, as drafts to check and submit",
+									)}</b></p>${list(message.made)}` +
 									(message.skipped.length
 										? `<p><b>${__("Not made")}</b></p>${list(message.skipped)}`
 										: ""),

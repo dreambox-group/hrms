@@ -108,7 +108,11 @@ def get_employees_also_in(departments: list[str]) -> set[str]:
 	return set(
 		frappe.get_all(
 			"Employee Additional Department",
-			filters={"parenttype": "Employee", "parentfield": "additional_departments", "department": ("in", departments)},
+			filters={
+				"parenttype": "Employee",
+				"parentfield": "additional_departments",
+				"department": ("in", departments),
+			},
 			pluck="parent",
 			distinct=True,
 		)

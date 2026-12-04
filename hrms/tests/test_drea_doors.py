@@ -5,9 +5,10 @@
 for everyone (hrms.utils.drea_doors); HR's home page is HR Setup (patch hr_home_page_desk); the
 ERPNext tile stays off the apps screen for anyone without an ERPNext role (hrms.utils)."""
 
-import frappe
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
+
+import frappe
 
 from hrms.patches.v16_0 import hr_home_page_desk
 from hrms.tests.utils import HRMSTestSuite
@@ -61,7 +62,9 @@ class TestDreaDoors(HRMSTestSuite):
 
 	def arrive_on(self, host):
 		headers = {"X-Forwarded-Host": host} if host else {}
-		frappe.local.request = Request(EnvironBuilder(path="/api/method/login", headers=headers).get_environ())
+		frappe.local.request = Request(
+			EnvironBuilder(path="/api/method/login", headers=headers).get_environ()
+		)
 
 	# --- signing in -------------------------------------------------------------------------
 
@@ -149,7 +152,10 @@ class TestDreaDoors(HRMSTestSuite):
 	def shown(self, user):
 		frappe.set_user(user)
 		bootinfo = frappe._dict(
-			app_data=[{"app_name": "erpnext", "on_apps_screen": True}, {"app_name": "hrms", "on_apps_screen": True}]
+			app_data=[
+				{"app_name": "erpnext", "on_apps_screen": True},
+				{"app_name": "hrms", "on_apps_screen": True},
+			]
 		)
 		hide_erpnext_tile_from_hr(bootinfo)
 		frappe.set_user("Administrator")

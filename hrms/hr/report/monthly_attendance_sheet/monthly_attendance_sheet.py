@@ -691,7 +691,9 @@ def get_leave_summary(employee: str, filters: Filters, rows: list[dict] | None =
 	return leaves
 
 
-def get_entry_exits_summary(employee: str, filters: Filters, rows: list[dict] | None = None) -> dict[str, float]:
+def get_entry_exits_summary(
+	employee: str, filters: Filters, rows: list[dict] | None = None
+) -> dict[str, float]:
 	"""Returns total late entries and total early exits for employee like:
 	{'total_late_entries': 5, 'total_early_exits': 2}
 	"""

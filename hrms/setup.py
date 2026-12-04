@@ -278,9 +278,7 @@ def get_drea_finance_custom_fields():
 				"options": "Salary\nTHR\nBonus",
 				"default": "Salary",
 				"allow_on_submit": 1,
-				"description": _(
-					"Sent to Drea Finance with the payroll."
-				),
+				"description": _("Sent to Drea Finance with the payroll."),
 				"insert_after": "drea_finance_section",
 			},
 			{

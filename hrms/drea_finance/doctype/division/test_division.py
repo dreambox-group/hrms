@@ -50,7 +50,9 @@ class TestDivision(IntegrationTestCase):
 		dept = frappe.get_doc(
 			{"doctype": "Department", "department_name": "_Test Finance Division Dept", "company": company}
 		).insert(ignore_if_duplicate=True)
-		dept = frappe.get_doc("Department", {"department_name": "_Test Finance Division Dept", "company": company})
+		dept = frappe.get_doc(
+			"Department", {"department_name": "_Test Finance Division Dept", "company": company}
+		)
 		settings = frappe.get_single("Drea Finance Settings")
 		settings.set("departments", [r for r in settings.departments if r.department != dept.name])
 		settings.append("departments", {"department": dept.name, "division": division})

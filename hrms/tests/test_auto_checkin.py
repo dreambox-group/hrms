@@ -40,9 +40,10 @@ class TestAutoCheckin(HRMSTestSuite):
 			shift_type="_Test Auto Checkin Shift", start_time="08:30:00", end_time="17:30:00"
 		)
 		self.shift.db_set("holiday_list", HOLIDAYS)
-		self.office = frappe.db.get_value("Shift Location", "_Test AC Office") or make_shift_location(
-			"_Test AC Office", -6.2088, 106.8456, 200
-		).name
+		self.office = (
+			frappe.db.get_value("Shift Location", "_Test AC Office")
+			or make_shift_location("_Test AC Office", -6.2088, 106.8456, 200).name
+		)
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
@@ -58,7 +59,9 @@ class TestAutoCheckin(HRMSTestSuite):
 		make_shift_assignment(
 			self.shift.name, name, add_days(self.day, -1), shift_location=self.office if office else None
 		)
-		return frappe.db.get_value("Employee", name, ["name", "date_of_joining", "relieving_date"], as_dict=True)
+		return frappe.db.get_value(
+			"Employee", name, ["name", "date_of_joining", "relieving_date"], as_dict=True
+		)
 
 	def at(self, hour, minute=0, day=None):
 		return datetime.combine(day or self.day, time(hour, minute))
@@ -82,7 +85,10 @@ class TestAutoCheckin(HRMSTestSuite):
 		self.assertFalse(log.outside_office_range)
 
 		self.assertEqual(len(ac.process_employee(e, self.at(18), self.day)), 1)
-		self.assertEqual([(l.log_type, l.time) for l in self.logs(e.name)], [("IN", self.at(8, 30)), ("OUT", self.at(17, 30))])
+		self.assertEqual(
+			[(l.log_type, l.time) for l in self.logs(e.name)],
+			[("IN", self.at(8, 30)), ("OUT", self.at(17, 30))],
+		)
 		self.assertEqual(ac.process_employee(e, self.at(19), self.day), [])  # again: nothing new
 
 	def test_working_from_home_has_no_location(self):
@@ -94,8 +100,14 @@ class TestAutoCheckin(HRMSTestSuite):
 	def test_own_check_in_means_nothing_automatic_that_day(self):
 		e = self.employee("ac.own@example.com")
 		own = frappe.get_doc(
-			{"doctype": "Employee Checkin", "employee": e.name, "log_type": "IN", "time": self.at(9),
-			 "latitude": -6.2088, "longitude": 106.8456}
+			{
+				"doctype": "Employee Checkin",
+				"employee": e.name,
+				"log_type": "IN",
+				"time": self.at(9),
+				"latitude": -6.2088,
+				"longitude": 106.8456,
+			}
 		)
 		own.flags.selfie_checkin = True
 		own.insert()
@@ -104,8 +116,13 @@ class TestAutoCheckin(HRMSTestSuite):
 	def test_days_off_are_skipped(self):
 		e = self.employee("ac.leave@example.com")
 		frappe.get_doc(
-			{"doctype": "Attendance", "employee": e.name, "attendance_date": self.day, "status": "On Leave",
-			 "company": COMPANY}
+			{
+				"doctype": "Attendance",
+				"employee": e.name,
+				"attendance_date": self.day,
+				"status": "On Leave",
+				"company": COMPANY,
+			}
 		).submit()
 		self.assertEqual(ac.process_employee(e, self.at(18), self.day), [])
 		(shift,) = ac.shifts_on(e.name, self.day)

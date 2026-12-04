@@ -41,7 +41,9 @@ class TestPenalties(HRMSTestSuite):
 			frappe.get_doc(
 				{"doctype": "Leave Type", "leave_type_name": LWP, "is_lwp": 1, "include_holiday": 1}
 			).insert()
-		shift = setup_shift_type(shift_type="_Test Penalties Shift", start_time="08:00:00", end_time="17:00:00")
+		shift = setup_shift_type(
+			shift_type="_Test Penalties Shift", start_time="08:00:00", end_time="17:00:00"
+		)
 		frappe.db.set_value(
 			"Shift Type", shift.name, {"enable_late_entry_marking": 1, "late_entry_grace_period": 15}
 		)

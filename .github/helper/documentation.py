@@ -1,11 +1,17 @@
+import os
 import sys
-import requests
 from urllib.parse import urlparse
+
+import requests
 
 
 def uri_validator(x):
 	result = urlparse(x)
 	return all([result.scheme, result.netloc, result.path])
+
+
+# this repository (e.g. dreambox-group/hrms), not upstream frappe/hrms
+REPO = os.environ.get("GITHUB_REPOSITORY", "frappe/hrms")
 
 
 def docs_link_exists(body):
@@ -15,7 +21,7 @@ def docs_link_exists(body):
 				parsed_url = urlparse(word)
 				if parsed_url.netloc == "github.com":
 					parts = parsed_url.path.split("/")
-					if len(parts) == 5 and parts[1] == "frappe" and parts[2] == "hrms":
+					if len(parts) >= 5 and "/".join(parts[1:3]).lower() == REPO.lower():
 						return True
 				elif parsed_url.netloc == "docs.frappe.io":
 					return True
@@ -23,7 +29,8 @@ def docs_link_exists(body):
 
 if __name__ == "__main__":
 	pr = sys.argv[1]
-	response = requests.get("https://api.github.com/repos/frappe/hrms/pulls/{}".format(pr))
+	headers = {"Authorization": f"Bearer {token}"} if (token := os.environ.get("GITHUB_TOKEN")) else {}
+	response = requests.get(f"https://api.github.com/repos/{REPO}/pulls/{pr}", headers=headers, timeout=30)
 
 	if response.ok:
 		payload = response.json()
@@ -41,3 +48,6 @@ if __name__ == "__main__":
 
 		else:
 			print("Skipping documentation checks... 🏃")
+	else:
+		print(f"Could not read pull request {pr} of {REPO}: {response.status_code}")
+		sys.exit(1)

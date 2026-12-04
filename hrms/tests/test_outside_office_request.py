@@ -38,7 +38,9 @@ class TestOutsideOfficeRequest(HRMSTestSuite):
 		frappe.set_user("Administrator")
 		frappe.db.set_single_value("HR Settings", "allow_geolocation_tracking", 1)
 		frappe.db.set_single_value("HR Settings", "leave_approval_by_levels", 1)
-		self.department = make_department("_Test OO Office", approvers=[(HEAD, "Required"), (LEAD, "Regular")])
+		self.department = make_department(
+			"_Test OO Office", approvers=[(HEAD, "Required"), (LEAD, "Regular")]
+		)
 		make_user(OTHER, "Employee")
 		self.employee = make_employee(STAFF, COMPANY, department=self.department)
 		for doctype in ("Attendance Request", "Attendance", "Employee Checkin", "Shift Assignment"):
@@ -56,7 +58,9 @@ class TestOutsideOfficeRequest(HRMSTestSuite):
 			frappe.db.get_value("Shift Location", "_Test OO Office")
 			or make_shift_location("_Test OO Office", 24, 72, checkin_radius=200).name
 		)
-		make_shift_assignment(self.shift.name, self.employee, add_days(getdate(), -1), shift_location=self.office)
+		make_shift_assignment(
+			self.shift.name, self.employee, add_days(getdate(), -1), shift_location=self.office
+		)
 
 	def tearDown(self):
 		frappe.set_user("Administrator")
@@ -147,7 +151,10 @@ class TestOutsideOfficeRequest(HRMSTestSuite):
 			set(
 				frappe.get_all(
 					"PWA Notification",
-					filters={"reference_document_type": "Attendance Request", "reference_document_name": request.name},
+					filters={
+						"reference_document_type": "Attendance Request",
+						"reference_document_name": request.name,
+					},
 					pluck="to_user",
 				)
 			),
@@ -215,7 +222,9 @@ class TestOutsideOfficeRequest(HRMSTestSuite):
 		# the automatic attendance run later doesn't mark the day again
 		self.mark_auto_attendance()
 		self.assertEqual(
-			frappe.db.count("Attendance", {"employee": self.employee, "attendance_date": getdate(), "docstatus": 1}),
+			frappe.db.count(
+				"Attendance", {"employee": self.employee, "attendance_date": getdate(), "docstatus": 1}
+			),
 			1,
 		)
 		# already decided
@@ -257,7 +266,11 @@ class TestOutsideOfficeRequest(HRMSTestSuite):
 		self.assertTrue(
 			frappe.db.exists(
 				"PWA Notification",
-				{"to_user": STAFF, "reference_document_type": "Attendance Request", "reference_document_name": name},
+				{
+					"to_user": STAFF,
+					"reference_document_type": "Attendance Request",
+					"reference_document_name": name,
+				},
 			)
 		)
 
@@ -350,13 +363,15 @@ class TestOutsideOfficeRequest(HRMSTestSuite):
 		self.assertEqual(self.check_in_again_as_staff(), 1)
 		self.assertFalse(frappe.db.exists("Employee Checkin", log.name))
 		self.assertFalse(frappe.db.exists("Attendance Request", name))
-		self.assertFalse(
-			frappe.db.exists("PWA Notification", {"reference_document_name": name})
-		)
+		self.assertFalse(frappe.db.exists("PWA Notification", {"reference_document_name": name}))
 		self.assertTrue(
 			frappe.db.exists(
 				"Comment",
-				{"reference_doctype": "Employee", "reference_name": self.employee, "content": ("like", "%Took back%")},
+				{
+					"reference_doctype": "Employee",
+					"reference_name": self.employee,
+					"content": ("like", "%Took back%"),
+				},
 			)
 		)
 		# from the office this time

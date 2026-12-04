@@ -121,7 +121,7 @@ class HRDashboard {
 					<a class="hrd-setting" href="#" data-route='${route(m.route)}'>
 						<div class="hrd-setting-title">${m.title}</div>
 						<div class="hrd-muted">${m.text}</div>
-					</a>`
+					</a>`,
 				).join("")}
 			</div>
 		`);
@@ -129,7 +129,8 @@ class HRDashboard {
 
 	greeting() {
 		const hour = new Date().getHours();
-		const hello = hour < 12 ? __("Good morning") : hour < 17 ? __("Good afternoon") : __("Good evening");
+		const hello =
+			hour < 12 ? __("Good morning") : hour < 17 ? __("Good afternoon") : __("Good evening");
 		const name = frappe.boot.user.first_name || frappe.session.user_fullname || "";
 		return `${hello}, ${esc(name)}`;
 	}
@@ -147,7 +148,7 @@ class HRDashboard {
 				<div class="hrd-stat">
 					<div class="hrd-muted">${label}</div>
 					<div class="hrd-stat-value ${color ? "hrd-text-" + color : ""}">${value}</div>
-				</div>`
+				</div>`,
 			)
 			.join("");
 	}
@@ -159,7 +160,7 @@ class HRDashboard {
 				<div class="hrd-chip hrd-bg-${STATUS_STYLES[status]}">
 					<div class="hrd-chip-value">${n}</div>
 					<div>${__(status)}</div>
-				</div>`
+				</div>`,
 			)
 			.join("");
 		const notIn = a.not_in.length
@@ -167,9 +168,15 @@ class HRDashboard {
 					.map(
 						(row) => `
 						<a class="hrd-row" href="#" data-route='${route(["Form", "Employee", row.employee])}'>
-							<span>${esc(row.employee_name)} <span class="hrd-muted">· ${esc(row.department || "")}</span></span>
-							<span class="hrd-muted">${time(row.shift_start) ? __("from {0}", [time(row.shift_start)]) : ""}</span>
-						</a>`
+							<span>${esc(row.employee_name)} <span class="hrd-muted">· ${esc(
+								row.department || "",
+							)}</span></span>
+							<span class="hrd-muted">${
+								time(row.shift_start)
+									? __("from {0}", [time(row.shift_start)])
+									: ""
+							}</span>
+						</a>`,
 					)
 					.join("")
 			: `<div class="hrd-empty">${__("Everyone with a shift today has checked in.")}</div>`;
@@ -178,7 +185,7 @@ class HRDashboard {
 			[__("Open check-ins"), ["List", "Employee Checkin"]],
 			`<div class="hrd-chips">${chips}</div>
 			<div class="hrd-subtitle">${__("Not checked in yet")}</div>
-			${notIn}`
+			${notIn}`,
 		);
 	}
 
@@ -197,17 +204,20 @@ class HRDashboard {
 						<a class="hrd-row" href="#" data-route='${route(["Form", "Leave Application", row.name])}'>
 							<span>
 								<div class="hrd-strong">${esc(row.employee_name)}</div>
-								<div class="hrd-muted">${esc(row.label)} · ${dates(row.from_date, row.to_date)} · ${__("{0} days", [row.total_leave_days])}</div>
+								<div class="hrd-muted">${esc(row.label)} · ${dates(row.from_date, row.to_date)} · ${__(
+									"{0} days",
+									[row.total_leave_days],
+								)}</div>
 							</span>
 							<span class="hrd-muted hrd-right">${row.progress.map(esc).join("<br>")}</span>
-						</a>`
+						</a>`,
 					)
 					.join("")
 			: `<div class="hrd-empty">${__("Nothing here.")}</div>`;
 		return card(
 			__("Leave requests"),
 			[__("All leave"), ["List", "Leave Application"]],
-			tabsHtml("leaveTab", tabs, this.state.leaveTab) + body
+			tabsHtml("leaveTab", tabs, this.state.leaveTab) + body,
 		);
 	}
 
@@ -227,14 +237,14 @@ class HRDashboard {
 								<div class="hrd-muted">${esc(row.department || "")}</div>
 							</span>
 							<span class="hrd-muted">${dates(row.from_date, row.to_date)}</span>
-						</div>`
+						</div>`,
 					)
 					.join("")
 			: `<div class="hrd-empty">${__("Nobody is away.")}</div>`;
 		return card(
 			__("Who's away"),
 			[__("Leave calendar"), ["List", "Leave Application", "Calendar"]],
-			tabsHtml("awayTab", tabs, this.state.awayTab) + body
+			tabsHtml("awayTab", tabs, this.state.awayTab) + body,
 		);
 	}
 
@@ -246,10 +256,15 @@ class HRDashboard {
 						<div class="hrd-row">
 							<span><span class="hrd-strong">${esc(c.employee_name)}</span>
 								<span class="hrd-muted">· ${
-									c.kind === "Birthday" ? __("Birthday") : __("{0} years with us", [c.years])
+									c.kind === "Birthday"
+										? __("Birthday")
+										: __("{0} years with us", [c.years])
 								}</span></span>
-							<span class="${c.date === this.data.date ? "hrd-text-red hrd-strong" : "hrd-muted"}">${day(c.date, this.data.date)}</span>
-						</div>`
+							<span class="${c.date === this.data.date ? "hrd-text-red hrd-strong" : "hrd-muted"}">${day(
+								c.date,
+								this.data.date,
+							)}</span>
+						</div>`,
 					)
 					.join("")
 			: `<div class="hrd-empty">${__("No birthdays or anniversaries this week.")}</div>`;
@@ -266,12 +281,19 @@ class HRDashboard {
 								<div class="hrd-strong">${esc(s.name)}</div>
 								<div class="hrd-muted">${esc(s.locations.join(", ") || __("No office location set"))}</div>
 							</span>
-							<span class="hrd-right">${time(s.start)}–${time(s.end)}<br><span class="hrd-muted">${__("{0} people", [s.people])}</span></span>
-						</div>`
+							<span class="hrd-right">${time(s.start)}–${time(s.end)}<br><span class="hrd-muted">${__(
+								"{0} people",
+								[s.people],
+							)}</span></span>
+						</div>`,
 					)
 					.join("")
 			: `<div class="hrd-empty">${__("No shifts today.")}</div>`;
-		return card(__("Shifts today"), [__("Shift assignments"), ["List", "Shift Assignment"]], body);
+		return card(
+			__("Shifts today"),
+			[__("Shift assignments"), ["List", "Shift Assignment"]],
+			body,
+		);
 	}
 
 	headcount(rows) {
@@ -283,7 +305,7 @@ class HRDashboard {
 					<span class="hrd-ellipsis">${esc(r.department)}</span>
 					<span class="hrd-bar"><span style="width: ${(100 * r.count) / max}%"></span></span>
 					<span class="hrd-strong hrd-right">${r.count}</span>
-				</div>`
+				</div>`,
 			)
 			.join("");
 		return card(__("Headcount by department"), [__("Employees"), ["List", "Employee"]], body);
@@ -303,8 +325,12 @@ class HRDashboard {
 						const [color, label] = kinds[c.kind];
 						return `
 						<a class="hrd-row" href="#" data-route='${route(["Form", "Employee", c.name])}'>
-							<span><span class="hrd-strong">${esc(c.employee_name)}</span> <span class="hrd-muted">· ${esc(c.department || "")}</span></span>
-							<span><span class="hrd-pill hrd-bg-${color}">${label}</span> <span class="hrd-muted">${frappe.datetime.str_to_user(c.date)}</span></span>
+							<span><span class="hrd-strong">${esc(c.employee_name)}</span> <span class="hrd-muted">· ${esc(
+								c.department || "",
+							)}</span></span>
+							<span><span class="hrd-pill hrd-bg-${color}">${label}</span> <span class="hrd-muted">${frappe.datetime.str_to_user(
+								c.date,
+							)}</span></span>
 						</a>`;
 					})
 					.join("")
@@ -319,22 +345,28 @@ class HRDashboard {
 						(row) => `
 						<a class="hrd-row" href="#" data-route='${route(["Form", "Leave Change Request", row.name])}'>
 							<span>
-								<div class="hrd-strong">${esc(row.employee_name)} <span class="hrd-muted">· ${esc(row.leave_type)} ${dates(row.from_date, row.to_date)}</span></div>
+								<div class="hrd-strong">${esc(row.employee_name)} <span class="hrd-muted">· ${esc(
+									row.leave_type,
+								)} ${dates(row.from_date, row.to_date)}</span></div>
 								<div class="hrd-muted">${esc(row.reason)}</div>
 							</span>
 							<span class="hrd-pill hrd-bg-orange">${
 								row.change === "Cancel the leave"
 									? __("Cancel")
-									: __("Move to {0}", [dates(row.new_from_date, row.new_to_date)])
+									: __("Move to {0}", [
+											dates(row.new_from_date, row.new_to_date),
+									  ])
 							}</span>
-						</a>`
+						</a>`,
 					)
 					.join("")
-			: `<div class="hrd-empty">${__("No requests to change or cancel approved leave.")}</div>`;
+			: `<div class="hrd-empty">${__(
+					"No requests to change or cancel approved leave.",
+			  )}</div>`;
 		return card(
 			__("Leave changes waiting for HR"),
 			[__("All change requests"), ["List", "Leave Change Request"]],
-			body
+			body,
 		);
 	}
 
@@ -345,7 +377,9 @@ class HRDashboard {
 						(row) => `
 						<a class="hrd-row" href="#" data-route='${route(["Form", "Attendance Request", row.name])}'>
 							<span>
-								<div class="hrd-strong">${esc(row.employee_name)} <span class="hrd-muted">· ${esc(row.department || "")}</span></div>
+								<div class="hrd-strong">${esc(row.employee_name)} <span class="hrd-muted">· ${esc(
+									row.department || "",
+								)}</span></div>
 								<div class="hrd-muted">${__("{0}, checked in {1} · {2} from {3}", [
 									moment(row.from_date).format("ddd D MMM"),
 									row.time ? moment(row.time).format("HH:mm") : "",
@@ -355,20 +389,26 @@ class HRDashboard {
 									esc(row.location || __("the office")),
 								])}</div>
 								<div class="hrd-muted">${esc(
-									[row.declined_by && __("Declined by {0}", [row.declined_by]), row.note && `“${row.note}”`]
+									[
+										row.declined_by &&
+											__("Declined by {0}", [row.declined_by]),
+										row.note && `“${row.note}”`,
+									]
 										.filter(Boolean)
-										.join(" · ")
+										.join(" · "),
 								)}</div>
 							</span>
 							<span class="hrd-pill hrd-bg-orange">${esc(row.outside_office_reason || "")}</span>
-						</a>`
+						</a>`,
 					)
 					.join("")
-			: `<div class="hrd-empty">${__("No supervisor has declined a check-in outside the office in the last two weeks.")}</div>`;
+			: `<div class="hrd-empty">${__(
+					"No supervisor has declined a check-in outside the office in the last two weeks.",
+			  )}</div>`;
 		return card(
 			__("Declined check-ins outside the office"),
 			[__("All"), ["List", "Attendance Request", { employee_checkin: ["is", "set"] }]],
-			body
+			body,
 		);
 	}
 
@@ -385,7 +425,7 @@ class HRDashboard {
 							<span class="hrd-pill hrd-bg-orange">
 								${row.status === "Approved" ? __("Approved, not uploaded") : __("Not uploaded")}
 							</span>
-						</a>`
+						</a>`,
 					)
 					.join("")
 			: `<div class="hrd-empty">${__("No supporting documents are missing.")}</div>`;
@@ -396,10 +436,14 @@ class HRDashboard {
 		const body = rows
 			.map(
 				(r) => `
-				<a class="hrd-row" href="#" data-route='${route(["List", r.doctype, r.filters || { docstatus: 0 }])}'>
+				<a class="hrd-row" href="#" data-route='${route([
+					"List",
+					r.doctype,
+					r.filters || { docstatus: 0 },
+				])}'>
 					<span>${esc(r.label)}</span>
 					<span class="hrd-pill ${r.count ? "hrd-badge" : "hrd-bg-gray"}">${r.count}</span>
-				</a>`
+				</a>`,
 			)
 			.join("");
 		return card(__("Other requests waiting"), null, body);
@@ -407,7 +451,9 @@ class HRDashboard {
 }
 
 function card(title, link, body) {
-	const linkHtml = link ? `<a href="#" class="hrd-link" data-route='${route(link[1])}'>${link[0]}</a>` : "";
+	const linkHtml = link
+		? `<a href="#" class="hrd-link" data-route='${route(link[1])}'>${link[0]}</a>`
+		: "";
 	return `
 		<section class="hrd-card">
 			<div class="hrd-card-head"><h2>${title}</h2>${linkHtml}</div>
@@ -420,7 +466,7 @@ function tabsHtml(group, tabs, current) {
 		.map(
 			([id, label]) => `
 			<button type="button" role="tab" class="hrd-tab ${id === current ? "active" : ""}"
-				aria-selected="${id === current}" data-group="${group}" data-tab="${id}">${label}</button>`
+				aria-selected="${id === current}" data-group="${group}" data-tab="${id}">${label}</button>`,
 		)
 		.join("")}</div>`;
 }

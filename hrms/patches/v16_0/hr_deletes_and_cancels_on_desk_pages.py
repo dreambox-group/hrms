@@ -9,18 +9,46 @@ from frappe.permissions import setup_custom_perms
 # refuses to cancel a record that something submitted depends on (for example a slip already paid out).
 PAGES = (
 	# attendance and shifts
-	"Employee Checkin", "Attendance", "Attendance Request", "Shift Assignment", "Shift Schedule Assignment",
-	"Work Pattern", "Shift Request", "Shift Location", "Shift Type", "Shift Schedule", "Overtime Type",
+	"Employee Checkin",
+	"Attendance",
+	"Attendance Request",
+	"Shift Assignment",
+	"Shift Schedule Assignment",
+	"Work Pattern",
+	"Shift Request",
+	"Shift Location",
+	"Shift Type",
+	"Shift Schedule",
+	"Overtime Type",
 	"Overtime Slip",
 	# people and the company
-	"Employee", "Branch", "Department", "Designation", "Employee Group", "Employee Grade",
+	"Employee",
+	"Branch",
+	"Department",
+	"Designation",
+	"Employee Group",
+	"Employee Grade",
 	# leave
-	"Leave Application", "Leave Allocation", "Leave Policy Assignment", "Holiday List", "Holiday List Assignment",
-	"Leave Type", "Leave Policy", "Leave Period", "Leave Adjustment", "Leave Encashment", "Leave Block List",
+	"Leave Application",
+	"Leave Allocation",
+	"Leave Policy Assignment",
+	"Holiday List",
+	"Holiday List Assignment",
+	"Leave Type",
+	"Leave Policy",
+	"Leave Period",
+	"Leave Adjustment",
+	"Leave Encashment",
+	"Leave Block List",
 	"Compensatory Leave Request",
 	# payroll
-	"Payroll Entry", "Salary Structure Assignment", "Salary Slip", "Additional Salary", "Salary Withholding",
-	"Salary Component", "Salary Structure",
+	"Payroll Entry",
+	"Salary Structure Assignment",
+	"Salary Slip",
+	"Additional Salary",
+	"Salary Withholding",
+	"Salary Component",
+	"Salary Structure",
 )
 ROLES = ("HR User", "HR Manager")
 
