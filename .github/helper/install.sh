@@ -55,6 +55,9 @@ sed -i 's/watch:/# watch:/g' Procfile
 sed -i 's/schedule:/# schedule:/g' Procfile
 sed -i 's/socketio:/# socketio:/g' Procfile
 sed -i 's/redis_socketio:/# redis_socketio:/g' Procfile
+# No worker while the site installs: on Postgres a job writing to a table while an install alters
+# it deadlocks ("deadlock detected", CI 4 Dec 2026). It starts once the apps are in, below.
+sed -i 's/^worker:/# worker:/g' Procfile
 
 bench get-app "${ERPNEXT_REPO}" --branch "${ERPNEXT_BRANCH}"
 bench get-app hrms "${GITHUB_WORKSPACE}"
@@ -65,3 +68,5 @@ CI=Yes bench build --app frappe &
 bench --site test_site reinstall --yes
 
 bench --verbose --site test_site install-app hrms
+
+bench worker 1>> ~/frappe-bench/logs/worker.log 2>> ~/frappe-bench/logs/worker.error.log &
