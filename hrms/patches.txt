@@ -79,3 +79,4 @@ hrms.patches.v16_0.old_hris_attendance_shift_details
 hrms.patches.v16_0.work_pattern_field
 hrms.patches.v16_0.late_penalty_5000
 hrms.patches.v16_0.hr_deletes_and_cancels_on_desk_pages
+hrms.patches.v16_0.user_permissions_hide_team

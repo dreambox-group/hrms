@@ -232,6 +232,7 @@ override_doctype_class = {
 # Hook on document methods and events
 
 doc_events = {
+	"User Permission": {"validate": "hrms.overrides.user_permission.open_one_employee_only"},
 	"User": {
 		"validate": [
 			"erpnext.setup.doctype.employee.employee.validate_employee_role",
