@@ -75,7 +75,16 @@ class TestLeaveRequestRules(HRMSTestSuite):
 
 	def test_hr_can_decide_too(self):
 		application = apply_for_leave(self.employee)
-		self.assertEqual(as_user(HR, decide_leave_application, application.name, "Rejected"), "Rejected")
+		self.assertEqual(
+			as_user(
+				HR, decide_leave_application, application.name, "Rejected", "The team is short that week"
+			),
+			"Rejected",
+		)
+		self.assertEqual(
+			frappe.db.get_value("Leave Application", application.name, "rejection_reason"),
+			"The team is short that week",
+		)
 
 	def test_sent_request_cannot_be_changed(self):
 		application = apply_for_leave(self.employee)

@@ -206,6 +206,7 @@ class TestLeaveApprovalLevels(HRMSTestSuite):
 
 		def check(days_back, user):
 			application = frappe.new_doc("Leave Application")
+			application.flags.check_backdate_limit = True
 			application.update(
 				{
 					"employee": staff,
