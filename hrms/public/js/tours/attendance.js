@@ -199,7 +199,7 @@
 					"selfie",
 					__("Selfie"),
 					__(
-						"The photo taken at check-in in Drea One. Deleted after the days set in HR Settings.",
+						"The photo taken at check-in in Drea One, shown as a picture. Deleted after 90 days (HR Settings).",
 					),
 				],
 			],

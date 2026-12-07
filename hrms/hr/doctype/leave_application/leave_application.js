@@ -123,6 +123,8 @@ frappe.ui.form.on("Leave Application", {
 
 		const user = frappe.session.user;
 		const approvers = frm.doc.approvers || [];
+		const is_hr = frappe.user.has_role(["HR Manager", "HR User", "System Manager"]);
+		const own_leave = frm.doc.__onload?.employee_user === user;
 		let can_decide = false;
 		if (approvers.length) {
 			const mine = approvers.find(
@@ -132,22 +134,36 @@ frappe.ui.form.on("Leave Application", {
 				(row) => row.approval_level === "Regular" && row.decision !== "Pending",
 			);
 			can_decide = Boolean(mine) && !(mine.approval_level === "Regular" && regular_decided);
+			// HR settles a request its approvers can't (left, moved, away)
+			if (!approvers.some((row) => row.approver === user)) can_decide = is_hr && !own_leave;
 		} else {
-			can_decide =
-				frm.doc.leave_approver === user ||
-				frappe.user.has_role(["HR Manager", "HR User", "System Manager"]);
+			can_decide = frm.doc.leave_approver === user || is_hr;
 		}
 		if (!can_decide) return;
 
-		const decide = (decision) =>
+		const decide = (decision, reason) =>
 			frappe
 				.call({
 					method: "hrms.hr.doctype.leave_application.leave_application.decide_leave_application",
-					args: { leave_application: frm.doc.name, decision },
+					args: { leave_application: frm.doc.name, decision, reason },
 					freeze: true,
 				})
 				.then(() => frm.reload_doc());
-		frm.add_custom_button(__("Reject"), () => decide("Rejected"));
+		// a rejection needs a reason, which the employee sees
+		frm.add_custom_button(__("Reject"), () =>
+			frappe.prompt(
+				{
+					fieldname: "reason",
+					fieldtype: "Small Text",
+					label: __("Reason for rejecting"),
+					description: __("{0} will see this.", [frm.doc.employee_name]),
+					reqd: 1,
+				},
+				({ reason }) => decide("Rejected", reason),
+				__("Reject Leave Request"),
+				__("Reject"),
+			),
+		);
 		frm.add_custom_button(__("Approve"), () => decide("Approved")).addClass("btn-primary");
 	},
 

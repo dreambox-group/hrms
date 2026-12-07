@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 import frappe
 from frappe import bold
+from frappe.utils import escape_html
 
 
 class PWANotificationsMixin:
@@ -24,7 +25,9 @@ class PWANotificationsMixin:
 			notification.from_user = from_user
 			notification.to_user = to_user
 
-			notification.message = f"{bold('Your')} {bold(self.doctype)} {self.name} has been {bold(status)} by {bold(from_user_name)}"
+			notification.message = f"{bold('Your')} {self._get_notification_subject()} has been {bold(status)} by {bold(from_user_name)}"
+			if status == "Rejected" and self.get("rejection_reason"):
+				notification.message += f". Reason: {escape_html(self.rejection_reason)}"
 
 			notification.reference_document_type = self.doctype
 			notification.reference_document_name = self.name
@@ -40,7 +43,7 @@ class PWANotificationsMixin:
 
 		notification = frappe.new_doc("PWA Notification")
 		notification.message = (
-			f"{bold(self.employee_name)} raised a new {bold(self.doctype)} for approval: {self.name}"
+			f"{bold(self.employee_name)} raised a new {self._get_notification_subject()} for approval"
 		)
 		notification.from_user = from_user
 		notification.to_user = to_user
@@ -48,6 +51,10 @@ class PWANotificationsMixin:
 		notification.reference_document_type = self.doctype
 		notification.reference_document_name = self.name
 		notification.insert(ignore_permissions=True)
+
+	def _get_notification_subject(self) -> str:
+		"""What the notification is about; a doctype can name it more plainly than its ID."""
+		return f"{bold(self.doctype)} {self.name}"
 
 	def _get_doc_status_field(self) -> str:
 		APPROVAL_STATUS_FIELD = {

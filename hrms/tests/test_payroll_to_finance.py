@@ -555,13 +555,17 @@ class TestSend(IntegrationTestCase):
 
 	def test_server_errors_and_network_errors_are_retried_three_times(self):
 		with patch.object(df.requests, "post", return_value=response(503, {"error": "down"})) as post:
-			df.send(self.entry.name)
+			result = df.send(self.entry.name)
 		self.assertEqual(post.call_count, 3)
+		# HR reads plain words, not Drea Finance's error page
+		self.assertEqual(result["message"], "Drea Finance didn't answer. Nothing was sent; try again later.")
+		self.assertIn("didn't answer", self.entry.written["drea_finance_status"])
+		self.assertNotIn("down", self.entry.written["drea_finance_status"])
 		with patch.object(df.requests, "post", side_effect=requests.ConnectionError()) as post:
 			with self.assertRaises(df.PayrollSendError):
 				df.send(self.entry.name)
 		self.assertEqual(post.call_count, 3)
-		self.assertIn("could not be reached", self.entry.written["drea_finance_status"])
+		self.assertIn("didn't answer", self.entry.written["drea_finance_status"])
 
 	def test_automatic_send_does_nothing_while_switched_off(self):
 		with (

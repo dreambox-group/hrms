@@ -97,10 +97,13 @@ class TestCutiPengganti(HRMSTestSuite):
 		finally:
 			frappe.set_user("Administrator")
 
-	def decide(self, name, user, decision):
+	def decide(self, name, user, decision, reason=None):
 		frappe.set_user(user)
 		try:
-			return decide_cuti_pengganti(name, decision)
+			# a rejection needs a reason (owner, 7 Dec 2026)
+			if decision == "Rejected" and reason is None:
+				reason = "No overtime was planned that day"
+			return decide_cuti_pengganti(name, decision, reason)
 		finally:
 			frappe.set_user("Administrator")
 
@@ -146,7 +149,12 @@ class TestCutiPengganti(HRMSTestSuite):
 
 	def test_anyone_rejecting_rejects(self):
 		name = self.request(2)
+		self.assertRaises(frappe.ValidationError, self.decide, name, LEAD, "Rejected", " ")
 		self.assertEqual(self.decide(name, LEAD, "Rejected"), "Rejected")
+		self.assertEqual(
+			frappe.db.get_value("Compensatory Leave Request", name, "rejection_reason"),
+			"No overtime was planned that day",
+		)
 		doc = frappe.get_doc("Compensatory Leave Request", name)
 		self.assertEqual(doc.docstatus, 1)
 		self.assertFalse(doc.leave_allocation)

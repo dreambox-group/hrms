@@ -81,6 +81,9 @@ class LeaveRequestLockedError(frappe.ValidationError):
 
 # roles that may still correct a leave request after it has been sent
 LEAVE_CORRECTION_ROLES = ("HR Manager", "HR User", "System Manager")
+
+# The owner's decision (7 Dec 2026): staff may request leave up to 14 days back; HR enters anything older.
+LEAVE_BACKDATE_LIMIT_DAYS = 14
 # what the employee and approvers can't change once the request is sent: approvers decide with
 # decide_leave_application / record_leave_decision instead of editing the status
 LOCKED_AFTER_REQUEST = (
@@ -100,6 +103,17 @@ from frappe.model.document import Document
 
 
 class LeaveApplication(Document, PWANotificationsMixin):
+	def _get_notification_subject(self) -> str:
+		"""The leave type and dates (not the HR-LAP number) in Drea One notifications."""
+		from_date, to_date = getdate(self.from_date), getdate(self.to_date)
+		if from_date == to_date:
+			dates = from_date.strftime("%-d %b %Y")
+		elif (from_date.year, from_date.month) == (to_date.year, to_date.month):
+			dates = f"{from_date.day}–{to_date.strftime('%-d %b %Y')}"
+		else:
+			dates = f"{from_date.strftime('%-d %b')} – {to_date.strftime('%-d %b %Y')}"
+		return f"{frappe.bold(_(self.leave_type))} ({dates})"
+
 	def get_feed(self):
 		return _("{0}: From {0} of type {1}").format(self.employee_name, self.leave_type)
 
@@ -111,7 +125,7 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		if self.approvers:
 			for row in self.approvers:
 				self.notify_approver(row.approver)
-		else:
+		elif not self.flags.no_approver_above:
 			self.notify_approver()
 
 	def validate(self):
@@ -120,6 +134,7 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		# fixed-length leave types (HR Settings) set their own end date
 		apply_fixed_length(self)
 		self.validate_dates()
+		self.validate_backdate_limit()
 		self.validate_balance_leaves()
 		self.validate_leave_overlap()
 		self.validate_max_days()
@@ -157,6 +172,10 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		self.publish_update()
 		if not self.flags.old_hris_import:
 			self.notify_approval_status()
+
+		# nobody is above the requester (the top of the department tree): approved on sending
+		if self.flags.no_approver_above and self.docstatus == 0 and self.status == "Open":
+			self.apply_approval_outcome()
 
 	def on_submit(self):
 		if self.status in ["Open", "Cancelled"]:
@@ -267,6 +286,28 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		if not is_lwp(self.leave_type):
 			self.validate_dates_across_allocation()
 			self.validate_back_dated_application()
+
+	def validate_backdate_limit(self):
+		"""Staff request leave up to LEAVE_BACKDATE_LIMIT_DAYS back; HR enters older leave."""
+		if (
+			not self.is_new()
+			or self.flags.leave_change_request
+			or self.flags.old_hris_import
+			or frappe.flags.in_import
+			or not self.from_date
+		):
+			return
+		if set(LEAVE_CORRECTION_ROLES) & set(frappe.get_roles()):
+			return
+
+		earliest = add_days(getdate(), -LEAVE_BACKDATE_LIMIT_DAYS)
+		if getdate(self.from_date) < earliest:
+			frappe.throw(
+				_(
+					"Leave can be requested up to {0} days back (from {1}). For older dates, ask HR to enter it."
+				).format(LEAVE_BACKDATE_LIMIT_DAYS, formatdate(earliest)),
+				title=_("Too Far Back"),
+			)
 
 	def validate_dates_across_allocation(self):
 		if frappe.db.get_value("Leave Type", self.leave_type, "allow_negative"):
@@ -596,11 +637,15 @@ class LeaveApplication(Document, PWANotificationsMixin):
 				self.throw_overlap_error(d)
 
 	def throw_overlap_error(self, d):
-		form_link = get_link_to_form("Leave Application", d.name)
-		msg = _("Employee {0} has already applied for {1} between {2} and {3} : {4}").format(
-			self.employee, d["leave_type"], formatdate(d["from_date"]), formatdate(d["to_date"]), form_link
+		msg = _(
+			"{0} already has {1} from {2} to {3}. Choose other dates, or withdraw that request first."
+		).format(
+			self.employee_name or self.employee,
+			_(d["leave_type"]),
+			formatdate(d["from_date"]),
+			formatdate(d["to_date"]),
 		)
-		frappe.throw(msg, OverlapError)
+		frappe.throw(msg, OverlapError, title=_("Dates Already Taken"))
 
 	def get_total_leaves_on_half_day(self):
 		LeaveApplication = frappe.qb.DocType("Leave Application")
@@ -627,17 +672,16 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		details = self.get_consecutive_leave_details()
 
 		if details.total_consecutive_leaves > cint(max_days):
-			msg = _("Leave of type {0} cannot be longer than {1}.").format(
-				get_link_to_form("Leave Type", self.leave_type), max_days
-			)
 			if details.leave_applications:
-				msg += "<br><br>" + _("Reference: {0}").format(
-					", ".join(
-						get_link_to_form("Leave Application", name) for name in details.leave_applications
-					)
+				msg = _(
+					"{0} can be taken for at most {1} days in a row. Together with your leave right before or after these dates, this would be {2} days."
+				).format(_(self.leave_type), cint(max_days), flt(details.total_consecutive_leaves))
+			else:
+				msg = _("{0} can be taken for at most {1} days in a row.").format(
+					_(self.leave_type), cint(max_days)
 				)
 
-			frappe.throw(msg, title=_("Maximum Consecutive Leaves Exceeded"))
+			frappe.throw(msg, title=_("Too Many Days in a Row"))
 
 	def get_consecutive_leave_details(self) -> dict:
 		leave_applications = set()
@@ -1017,7 +1061,7 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		also for approvers who have since been removed from the department.
 		"""
 		decided = {}
-		if not self.is_new():
+		if not self.is_new() and not self.flags.restart_approval:
 			decided = {
 				(row.approver, row.approval_level): row
 				for row in frappe.get_all(
@@ -1036,7 +1080,10 @@ class LeaveApplication(Document, PWANotificationsMixin):
 			}
 
 		self.set("approvers", [])
-		for approver in get_leave_approvers(self.employee):
+		approvers = get_leave_approvers(self.employee)
+		# nobody above the requester: their leave needs no approval (see get_leave_approvers)
+		self.flags.no_approver_above = not approvers and not decided
+		for approver in approvers:
 			self.append(
 				"approvers", decided.pop((approver.approver, approver.approval_level), None) or approver
 			)
@@ -1048,6 +1095,8 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		request has Regular approvers, one of them approves."""
 		if any(row.decision == "Rejected" for row in self.approvers):
 			return "Rejected"
+		if not self.approvers and self.flags.no_approver_above:
+			return "Approved"
 
 		required = [row.decision for row in self.approvers if row.approval_level == "Required"]
 		regular = [row.decision for row in self.approvers if row.approval_level == "Regular"]
@@ -1060,7 +1109,7 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		return None
 
 	def validate_approval_status(self):
-		if self.status not in ("Approved", "Rejected"):
+		if self.status not in ("Approved", "Rejected") or self.flags.hr_decision:
 			return
 
 		outcome = self.get_approval_outcome()
@@ -1089,15 +1138,19 @@ class LeaveApplication(Document, PWANotificationsMixin):
 			exc=LeaveApprovalError,
 		)
 
-	def record_decision(self, decision: str):
+	def record_decision(self, decision: str, reason: str | None = None):
 		if self.docstatus != 0 or self.status != "Open":
 			frappe.throw(
 				_("This leave request is already {0}.").format(_(self.status)), exc=LeaveApprovalError
 			)
 
+		reason = get_rejection_reason(decision, reason)
 		user = frappe.session.user
 		rows = [row for row in self.approvers if row.approver == user]
 		if not rows:
+			if is_hr_user(user):
+				# HR settles a request its approvers can't (left, moved, away): the decision is final
+				return self.record_hr_decision(decision, reason)
 			frappe.throw(_("You are not an approver of this leave request."), frappe.PermissionError)
 
 		# someone whose level changed after deciding has a decided row and a pending one
@@ -1114,26 +1167,46 @@ class LeaveApplication(Document, PWANotificationsMixin):
 			)
 
 		row.db_set({"decision": decision, "decided_on": now_datetime()})
-		self.add_comment(
-			"Info",
-			_("{0} ({1} approver): {2}").format(
-				row.approver_name or user, _(row.approval_level), _(decision)
-			),
+		comment = _("{0} ({1} approver): {2}").format(
+			row.approver_name or user, _(row.approval_level), _(decision)
 		)
+		self.add_comment("Info", f"{comment}. {reason}" if reason else comment)
+		if reason:
+			self.rejection_reason = reason
 		self.apply_approval_outcome()
+
+	def record_hr_decision(self, decision: str, reason: str | None = None):
+		if self._get_employee_user() == frappe.session.user:
+			frappe.throw(_("You can't decide on your own leave request."), frappe.PermissionError)
+		comment = _("{0} (HR): {1}").format(get_fullname(frappe.session.user), _(decision))
+		self.add_comment("Info", f"{comment}. {reason}" if reason else comment)
+		self.status = decision
+		self.rejection_reason = reason
+		self.flags.hr_decision = True
+		self.flags.ignore_permissions = True
+		self.submit()
 
 	def apply_approval_outcome(self):
 		"""Submits the leave request once its approvers have decided."""
 		if not (outcome := self.get_approval_outcome()):
 			return
 
+		if self.flags.no_approver_above:
+			self.add_comment(
+				"Info",
+				_("Approved automatically: nobody is above {0} to approve their leave.").format(
+					self.employee_name or self.employee
+				),
+			)
 		self.status = outcome
 		# the decision was checked against the approvers above, who may not have submit rights themselves
 		self.flags.ignore_permissions = True
 		self.submit()
 
-	def update_leave_approvers(self):
-		"""Moves an open leave request to the department's current approvers, keeping decisions made."""
+	def update_leave_approvers(self, keep_decisions: bool = True):
+		"""Moves an open leave request to the department's current approvers, keeping decisions made
+		unless the employee moved department (then the new approvers decide afresh)."""
+		self.flags.restart_approval = not keep_decisions
 		previous_approvers = {row.approver for row in self.approvers}
 		try:
 			self.set_leave_approvers()
@@ -1184,6 +1257,7 @@ class LeaveApplication(Document, PWANotificationsMixin):
 		employee_user = frappe.db.get_value("Employee", self.employee, "user_id")
 		if (
 			self_leave_approval_not_allowed
+			and not self.flags.no_approver_above
 			and employee_user == frappe.session.user
 			and not get_workflow_name("Leave Application")
 			and self.status == "Approved"
@@ -1195,6 +1269,7 @@ class LeaveApplication(Document, PWANotificationsMixin):
 			"self_leave_approval_not_allowed",
 			frappe.db.get_single_value("HR Settings", "prevent_self_leave_approval"),
 		)
+		self.set_onload("employee_user", self._get_employee_user())
 
 
 def get_allocation_expiry_for_cf_leaves(
@@ -1865,24 +1940,39 @@ def get_leave_approvers(employee: str) -> list[frappe._dict]:
 	if required and requester_level != "Required":
 		required_approvers = required
 	else:
-		required_approvers = get_parent_required_leave_approvers(department, user)
+		required_approvers = get_parent_required_leave_approvers(
+			department, user, at_top=requester_level == "Required"
+		)
+		if not required_approvers:
+			# the requester is at the top of the tree: nobody approves their leave
+			return []
 
 	# someone Regular here and Required higher up counts once, as Required
 	required_users = {a.approver for a in required_approvers}
 	return [a for a in leave_approvers if a.approver not in required_users] + required_approvers
 
 
-def get_parent_required_leave_approvers(department: str, exclude_user: str | None) -> list[frappe._dict]:
+def get_parent_required_leave_approvers(
+	department: str, requester: str | None, at_top: bool = False
+) -> list[frappe._dict]:
+	"""The Required approvers of the nearest parent department that has any.
+
+	Returns nobody when the requester is at the top: they are a Required approver of that parent
+	department themselves (they and their peers don't approve each other: the owner's decision of
+	7 Dec 2026), or, with `at_top` (a Required approver of their own department), no department above
+	has any Required approver.
+	"""
 	parent = frappe.db.get_value("Department", department, "parent_department")
 	while parent:
-		required = [
-			a
-			for a in get_department_leave_approvers(parent)
-			if a.approval_level == "Required" and a.approver != exclude_user
-		]
+		required = [a for a in get_department_leave_approvers(parent) if a.approval_level == "Required"]
 		if required:
+			if requester and any(a.approver == requester for a in required):
+				return []
 			return required
 		parent = frappe.db.get_value("Department", parent, "parent_department")
+
+	if at_top:
+		return []
 
 	frappe.throw(
 		_("No Required leave approver is set up in any department above {0}.").format(department),
@@ -1928,8 +2018,20 @@ def get_department_leave_approvers(department: str) -> list[frappe._dict]:
 	return list(approvers.values())
 
 
+def is_hr_user(user: str | None = None) -> bool:
+	return bool(set(LEAVE_CORRECTION_ROLES) & set(frappe.get_roles(user)))
+
+
+def get_rejection_reason(decision: str, reason: str | None) -> str | None:
+	"""A rejection needs a reason (the owner's decision of 7 Dec 2026); an approval carries none."""
+	reason = (reason or "").strip()
+	if decision == "Rejected" and not reason:
+		frappe.throw(_("Write the reason for rejecting this request."), title=_("Reason Needed"))
+	return reason if decision == "Rejected" else None
+
+
 @frappe.whitelist(methods=["POST"])
-def record_leave_decision(leave_application: str, decision: str) -> str:
+def record_leave_decision(leave_application: str, decision: str, reason: str | None = None) -> str:
 	"""Records the logged-in approver's decision on a leave request and returns its status.
 
 	The request is rejected as soon as any approver rejects, and approved once all its Required approvers
@@ -1945,13 +2047,13 @@ def record_leave_decision(leave_application: str, decision: str) -> str:
 	# lock the request so two approvers deciding at the same time both count
 	frappe.db.get_value("Leave Application", leave_application, "name", for_update=True)
 	doc = frappe.get_doc("Leave Application", leave_application)
-	doc.record_decision(decision)
+	doc.record_decision(decision, reason)
 
 	return doc.status
 
 
 @frappe.whitelist(methods=["POST"])
-def decide_leave_application(leave_application: str, decision: str) -> str:
+def decide_leave_application(leave_application: str, decision: str, reason: str | None = None) -> str:
 	"""Approves or rejects a leave request with one tap, and returns its status.
 
 	With HR Settings' "Approve Leave by Levels" the decision is one vote among the approvers
@@ -1959,10 +2061,11 @@ def decide_leave_application(leave_application: str, decision: str) -> str:
 	is submitted, as in stock Frappe HR.
 	"""
 	if is_leave_approval_by_levels():
-		return record_leave_decision(leave_application, decision)
+		return record_leave_decision(leave_application, decision, reason)
 
 	if decision not in ("Approved", "Rejected"):
 		frappe.throw(_("Decision must be Approved or Rejected."))
+	reason = get_rejection_reason(decision, reason)
 
 	frappe.db.get_value("Leave Application", leave_application, "name", for_update=True)
 	doc = frappe.get_doc("Leave Application", leave_application)
@@ -1970,11 +2073,11 @@ def decide_leave_application(leave_application: str, decision: str) -> str:
 		frappe.throw(_("This leave request is already {0}.").format(_(doc.status)), exc=LeaveApprovalError)
 
 	user = frappe.session.user
-	is_hr = bool(set(LEAVE_CORRECTION_ROLES) & set(frappe.get_roles(user)))
-	if user != doc.leave_approver and not is_hr:
+	if user != doc.leave_approver and not is_hr_user(user):
 		frappe.throw(_("You are not the approver of this leave request."), frappe.PermissionError)
 
 	doc.status = decision
+	doc.rejection_reason = reason
 	doc.flags.leave_decision = True
 	doc.submit()
 	return doc.status
@@ -2052,6 +2155,28 @@ def update_open_leave_approvers(doc, method=None):
 
 	for name in sorted(open_applications):
 		frappe.get_doc("Leave Application", name).update_leave_approvers()
+
+
+def move_open_leave_with_employee(doc, method=None):
+	"""After an employee moves to another department, their open leave requests go to its approvers
+	(the owner's decision of 7 Dec 2026: the new supervisor decides, or HR)."""
+	if not is_leave_approval_by_levels() or not doc.has_value_changed("department"):
+		return
+
+	for name in frappe.get_all(
+		"Leave Application",
+		filters={"employee": doc.name, "docstatus": 0, "status": "Open"},
+		pluck="name",
+	):
+		application = frappe.get_doc("Leave Application", name)
+		application.db_set("department", doc.department)
+		application.add_comment(
+			"Info",
+			_("{0} moved to {1}: the request goes to its approvers.").format(
+				doc.employee_name, doc.department
+			),
+		)
+		application.update_leave_approvers(keep_decisions=False)
 
 
 def on_doctype_update():

@@ -20,7 +20,7 @@ const STEPS = (__) => ({
 		["todo", __("To do"), __("What is waiting for you: requests to approve if you are a supervisor, or a document to upload.")],
 		["team", __("Team today"), __("Who in your team is in, late, on leave or not checked in yet.")],
 		["leave", __("Your leave"), __("Days left and your next leave. Ask for leave from here.")],
-		["period", __("This pay period"), __("Late days, unpaid leave and days without check-in so far this pay period: these are deducted from this month's pay.")],
+		["period", __("This pay period"), __("Late days (Rp5.000 each), unpaid leave and days without check-in so far this pay period: these are deducted from this month's pay. On automatic check-in, only unpaid leave is.")],
 		["around", __("Around the office"), __("Who is out today, birthdays and the next holiday.")],
 		["requests", __("My requests"), __("Your latest requests and whether they are approved.")],
 		["bell", __("Notifications"), __("Approvals, decisions and reminders.")],
@@ -40,7 +40,7 @@ const STEPS = (__) => ({
 		["request-leave", __("Request leave"), __("Pick the type, the dates and a reason. Your supervisors decide; you get a notification.")],
 		["end-date", __("Contract end date"), __("Your leave moves your contract end date: each leave day adds a working day.")],
 		["balances", __("Your days"), __("Per leave type: used and left this period.")],
-		["my-requests", __("My requests"), __("Every request and its status. Open one to see it, cancel it or ask for a change.")],
+		["my-requests", __("My requests"), __("Every request and its status. Open one to see it: still waiting, take it back with the bin icon; already approved, ask HR for a change. A rejected one shows the reason.")],
 		["cuti-pengganti", __("Overtime Submission"), __("Worked on a holiday? Send it here; once approved you get the same days off (Cuti Pengganti).")],
 		["holidays", __("Upcoming holidays"), __("The next days off.")],
 		["help", __("Need this again?"), __("This button explains the screen you are on.")],
@@ -59,7 +59,7 @@ const STEPS = (__) => ({
 	],
 	Approvals: [
 		[null, __("To do"), __("Everything waiting for you: leave, Overtime Submissions and outside-office check-ins of your team, and your own reminders.")],
-		["todo", __("Decide"), __("Open a request to approve or reject it. Your team member gets a notification.")],
+		["todo", __("Decide"), __("Approve or reject a request. Rejecting asks for the reason, which your team member sees in their notification.")],
 		["help", __("Need this again?"), __("This button explains the screen you are on.")],
 	],
 })

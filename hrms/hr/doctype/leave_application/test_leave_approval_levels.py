@@ -7,6 +7,7 @@ from frappe.utils import add_days, get_year_ending, get_year_start, getdate, now
 from erpnext.setup.doctype.employee.test_employee import make_employee
 
 from hrms.api import get_leave_applications
+from hrms.api.employee_app import withdraw_leave_application
 from hrms.hr.doctype.leave_application.leave_application import (
 	LeaveApprovalError,
 	get_leave_applications_waiting_for,
@@ -30,6 +31,8 @@ class TestLeaveApprovalLevels(HRMSTestSuite):
 	def setUp(self):
 		frappe.set_user("Administrator")
 		frappe.db.set_single_value("HR Settings", "leave_approval_by_levels", 1)
+		# test employees are Interns (erpnext's make_employee); a site may list Interns as getting no leave
+		frappe.db.delete("HR Settings Employment Type", {"parenttype": "HR Settings"})
 		delete_test_leave_applications()
 
 		# Holding (VP, HR) ─┬─ Finance (Head; Sari, Tono)
@@ -77,9 +80,150 @@ class TestLeaveApprovalLevels(HRMSTestSuite):
 			[(RUDI, "Regular", self.design), (VP, "Required", self.holding), (HR, "Required", self.holding)],
 		)
 
-		# nobody above the top department
+		# nobody above the top department: the people at the top approve nobody's leave of their own
 		vp = make_employee(VP, COMPANY, department=self.holding)
-		self.assertRaises(LeaveApprovalError, get_leave_approvers, vp)
+		self.assertEqual(approvers_of(vp), [])
+
+		# a department with no Required approver anywhere above is a setup mistake for its staff
+		orphan = make_department("_Test LA Orphan")
+		self.assertRaises(
+			LeaveApprovalError,
+			get_leave_approvers,
+			make_employee("la.orphan@example.com", COMPANY, department=orphan),
+		)
+
+	def test_the_top_approvers_leave_is_approved_on_sending(self):
+		# the owner's decision (7 Dec 2026): Aland and Osbert, the highest, have no approver; they and
+		# their peers don't approve each other, also when they sit in a department of their own
+		board = make_department("_Test LA Board", parent=self.holding)
+		for user, peer, department in ((VP, HR, self.holding), (HR, VP, board)):
+			employee = make_employee(user, COMPANY, department=department)
+			self.assertEqual(approvers_of(employee), [])
+			application = apply_for_leave(employee)
+			application.reload()
+			self.assertEqual((application.docstatus, application.status), (1, "Approved"))
+			self.assertFalse(application.approvers)
+			# nobody is asked to approve it
+			self.assertFalse(
+				frappe.db.exists(
+					"PWA Notification", {"reference_document_name": application.name, "to_user": peer}
+				)
+			)
+
+	def test_a_rejection_needs_a_reason_the_employee_sees(self):
+		staff = make_employee("la.staff@example.com", COMPANY, department=self.finance)
+		frappe.db.set_value("Employee", staff, "user_id", make_user("la.staff@example.com", "Employee"))
+		application = apply_for_leave(staff)
+
+		frappe.set_user(HEAD)
+		try:
+			self.assertRaises(frappe.ValidationError, record_leave_decision, application.name, "Rejected")
+			self.assertRaises(
+				frappe.ValidationError, record_leave_decision, application.name, "Rejected", "  "
+			)
+		finally:
+			frappe.set_user("Administrator")
+		self.assertEqual(decide(application, HEAD, "Rejected", "The team is short that week"), "Rejected")
+
+		application.reload()
+		self.assertEqual(application.rejection_reason, "The team is short that week")
+		message = frappe.db.get_value(
+			"PWA Notification",
+			{"reference_document_name": application.name, "to_user": "la.staff@example.com"},
+			"message",
+		)
+		self.assertIn("The team is short that week", message)
+		# the leave type and dates, not the HR-LAP number
+		self.assertIn("_Test Leave Type", message)
+		self.assertNotIn(application.name, message)
+
+	def test_hr_decides_a_request_it_is_not_an_approver_of(self):
+		application = apply_for_leave(make_employee("la.staff@example.com", COMPANY, department=self.finance))
+		hr_user = make_user("la.hr.desk@example.com", "HR Manager")
+
+		outsider = make_user("la.outsider@example.com", "Employee")
+		self.assertRaises(frappe.PermissionError, decide, application, outsider, "Approved")
+		self.assertEqual(decide(application, hr_user, "Approved"), "Approved")
+		application.reload()
+		self.assertEqual((application.docstatus, application.status), (1, "Approved"))
+		# the approvers' rows stay as they were
+		self.assertTrue(all(row.decision == "Pending" for row in application.approvers))
+
+	def test_a_department_move_moves_open_requests_to_the_new_approvers(self):
+		staff = make_employee("la.staff@example.com", COMPANY, department=self.finance)
+		application = apply_for_leave(staff)
+		decide(application, SARI, "Approved")
+
+		employee = frappe.get_doc("Employee", staff)
+		employee.department = self.design
+		employee.save()
+
+		application.reload()
+		self.assertEqual(application.department, self.design)
+		self.assertIn(application.name, get_leave_applications_waiting_for(RUDI))
+		self.assertIn(application.name, get_leave_applications_waiting_for(VP))
+		self.assertNotIn(application.name, get_leave_applications_waiting_for(HEAD))
+		# the new department's approvers decide afresh
+		self.assertEqual(
+			approver_rows(application),
+			[(RUDI, "Regular", "Pending"), (VP, "Required", "Pending"), (HR, "Required", "Pending")],
+		)
+
+	def test_staff_withdraw_their_own_waiting_request(self):
+		staff = make_employee("la.staff@example.com", COMPANY, department=self.finance)
+		staff_user = make_user("la.staff@example.com", "Employee")
+		frappe.db.set_value("Employee", staff, "user_id", staff_user)
+		application = apply_for_leave(staff)
+
+		frappe.set_user(TONO)
+		try:
+			self.assertRaises(frappe.PermissionError, withdraw_leave_application, application.name)
+		finally:
+			frappe.set_user("Administrator")
+
+		frappe.set_user(staff_user)
+		try:
+			withdraw_leave_application(application.name)
+		finally:
+			frappe.set_user("Administrator")
+		application.reload()
+		self.assertEqual((application.docstatus, application.status), (2, "Cancelled"))
+		self.assertNotIn(application.name, get_leave_applications_waiting_for(HEAD))
+
+		# once decided, it can't be withdrawn
+		decided = apply_for_leave(staff, days_ahead=8)
+		decide(decided, SARI, "Approved")
+		decide(decided, HEAD, "Approved")
+		frappe.set_user(staff_user)
+		try:
+			self.assertRaises(frappe.ValidationError, withdraw_leave_application, decided.name)
+		finally:
+			frappe.set_user("Administrator")
+
+	def test_staff_ask_at_most_14_days_back(self):
+		staff = make_employee("la.staff@example.com", COMPANY, department=self.finance)
+		staff_user = make_user("la.staff@example.com", "Employee")
+
+		def check(days_back, user):
+			application = frappe.new_doc("Leave Application")
+			application.update(
+				{
+					"employee": staff,
+					"leave_type": "_Test Leave Type",
+					"from_date": add_days(getdate(), -days_back),
+					"to_date": add_days(getdate(), -days_back),
+				}
+			)
+			frappe.set_user(user)
+			try:
+				application.validate_backdate_limit()
+			finally:
+				frappe.set_user("Administrator")
+
+		check(14, staff_user)
+		self.assertRaises(frappe.ValidationError, check, 15, staff_user)
+		# HR enters older leave
+		check(40, "Administrator")
 
 	def test_required_and_regular_approval_needed(self):
 		application = apply_for_leave(
@@ -244,8 +388,8 @@ def make_department(name, parent="All Departments", is_group=0, approvers=()):
 	return department.name
 
 
-def apply_for_leave(employee, leave_approver=None):
-	date = get_working_day(employee)
+def apply_for_leave(employee, leave_approver=None, days_ahead=7):
+	date = get_working_day(employee, days_ahead)
 	if not frappe.db.exists(
 		"Leave Allocation",
 		{"employee": employee, "leave_type": "_Test Leave Type", "docstatus": 1, "to_date": (">=", date)},
@@ -266,18 +410,21 @@ def apply_for_leave(employee, leave_approver=None):
 	).insert()
 
 
-def get_working_day(employee):
-	date = add_days(getdate(), 7)
+def get_working_day(employee, days_ahead=7):
+	date = add_days(getdate(), days_ahead)
 	holidays = {str(d) for d in get_holiday_dates_for_employee(employee, date, get_year_ending(date))}
 	while str(date) in holidays or date.weekday() >= 5:
 		date = add_days(date, 1)
 	return date
 
 
-def decide(application, user, decision):
+def decide(application, user, decision, reason=None):
 	frappe.set_user(user)
 	try:
-		return record_leave_decision(application.name, decision)
+		# a rejection needs a reason (owner, 7 Dec 2026)
+		if decision == "Rejected" and reason is None:
+			reason = "Not this week"
+		return record_leave_decision(application.name, decision, reason)
 	finally:
 		frappe.set_user("Administrator")
 

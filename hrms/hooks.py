@@ -293,6 +293,8 @@ doc_events = {
 			"hrms.overrides.employee_master.publish_update",
 			# shifts from the team's Work Pattern
 			"hrms.hr.doctype.work_pattern.work_pattern.on_employee_update",
+			# open leave requests follow a department move to the new approvers
+			"hrms.hr.doctype.leave_application.leave_application.move_open_leave_with_employee",
 		],
 		"after_insert": [
 			"hrms.overrides.employee_master.update_job_applicant_and_offer",

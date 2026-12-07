@@ -130,12 +130,15 @@ def get_outcome(doc) -> str | None:
 	return None
 
 
-def record_decision(doc, decision: str) -> str:
+def record_decision(doc, decision: str, reason: str | None = None) -> str:
 	"""The session user's decision as one of the request's supervisors; submits it once decided.
 	For any request with a status (Open/Approved/Rejected) and an approvers table."""
 	if doc.docstatus != 0 or doc.status != "Open":
 		frappe.throw(_("This request is already {0}.").format(_(doc.status)), exc=CutiPenggantiError)
 
+	from hrms.hr.doctype.leave_application.leave_application import get_rejection_reason
+
+	reason = get_rejection_reason(decision, reason)
 	user = frappe.session.user
 	row = next((r for r in doc.approvers if r.approver == user and r.decision == "Pending"), None)
 	if not row:
@@ -159,10 +162,12 @@ def record_decision(doc, decision: str) -> str:
 		)
 
 	row.db_set({"decision": decision, "decided_on": frappe.utils.now_datetime()})
-	doc.add_comment(
-		"Info",
-		_("{0} ({1} supervisor): {2}").format(row.approver_name or user, _(row.approval_level), _(decision)),
+	comment = _("{0} ({1} supervisor): {2}").format(
+		row.approver_name or user, _(row.approval_level), _(decision)
 	)
+	doc.add_comment("Info", f"{comment}. {reason}" if reason else comment)
+	if reason:
+		doc.rejection_reason = reason
 
 	if outcome := get_outcome(doc):
 		doc.status = outcome
@@ -424,6 +429,7 @@ def get_summary(employee: str) -> dict:
 			"expires_on",
 			"expired_leaves",
 			"reason",
+			"rejection_reason",
 		],
 		order_by="work_from_date desc",
 		limit=50,

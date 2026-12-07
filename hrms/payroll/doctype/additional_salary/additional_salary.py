@@ -70,12 +70,9 @@ class AdditionalSalary(Document):
 			)
 
 			if not is_structure_component:
+				# nothing to overwrite: the amount is simply added. Untick quietly; the notice only
+				# confused HR (owner, 7 Dec 2026)
 				self.overwrite_salary_structure_amount = 0
-				frappe.msgprint(
-					_(
-						"Overwrite Salary Structure Amount is disabled as the Salary Component: {0} not part of the Salary Structure: {1}"
-					).format(self.salary_component, salary_structure)
-				)
 
 	def validate_recurring_additional_salary_overlap(self):
 		if self.is_recurring:

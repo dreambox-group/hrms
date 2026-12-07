@@ -502,22 +502,36 @@ def withdraw_cuti_pengganti(name: str) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
-def decide_cuti_pengganti(name: str, decision: str) -> str:
+def withdraw_leave_application(name: str) -> None:
+	"""The employee takes back their own leave request while it is still waiting (the owner's decision of
+	7 Dec 2026). The draft is discarded, so it stays on record as Cancelled."""
+	doc = frappe.get_doc("Leave Application", name)
+	if doc.employee != get_current_employee():
+		frappe.throw(_("This is not your request."), frappe.PermissionError)
+	if doc.docstatus != 0 or doc.status != "Open":
+		frappe.throw(_("This leave request is already {0}, so it can't be withdrawn.").format(_(doc.status)))
+	doc.flags.ignore_permissions = True
+	doc.discard()
+	doc.add_comment("Info", _("Withdrawn by {0}.").format(doc.employee_name or doc.employee))
+
+
+@frappe.whitelist(methods=["POST"])
+def decide_cuti_pengganti(name: str, decision: str, reason: str | None = None) -> str:
 	from hrms.hr.doctype.compensatory_leave_request.cuti_pengganti import record_decision
 
 	if decision not in ("Approved", "Rejected"):
 		frappe.throw(_("Decision must be Approved or Rejected."))
 	# lock the request so two supervisors deciding at the same time both count
 	frappe.db.get_value("Compensatory Leave Request", name, "name", for_update=True)
-	return record_decision(frappe.get_doc("Compensatory Leave Request", name), decision)
+	return record_decision(frappe.get_doc("Compensatory Leave Request", name), decision, reason)
 
 
 # A check-in outside the office: the supervisor accepts (Approved) or declines (Rejected), that day
 @frappe.whitelist(methods=["POST"])
-def decide_outside_office(name: str, decision: str) -> str:
+def decide_outside_office(name: str, decision: str, reason: str | None = None) -> str:
 	from hrms.hr.doctype.attendance_request.outside_office import decide
 
-	return decide(name, decision)
+	return decide(name, decision, reason)
 
 
 # Changing or cancelling an approved leave: the employee asks after talking to HR; HR decides

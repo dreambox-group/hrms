@@ -23,7 +23,7 @@ from datetime import timedelta
 
 import frappe
 from frappe import _
-from frappe.utils import bold, cint, format_date, get_datetime, getdate, today
+from frappe.utils import bold, cint, escape_html, format_date, get_datetime, getdate, today
 
 from erpnext.setup.doctype.employee.employee import is_holiday
 
@@ -304,7 +304,8 @@ def mark_late(doc, checkin) -> None:
 		doc,
 		_("{0} declined your check-in outside the office on {1}, so that day counts as late.").format(
 			bold(declined_by or _("Your supervisor")), format_date(doc.from_date)
-		),
+		)
+		+ (f" {_('Reason')}: {escape_html(doc.rejection_reason)}" if doc.get("rejection_reason") else ""),
 	)
 
 
@@ -356,7 +357,7 @@ def link_checkins(doc, checkin, attendance: str) -> None:
 # --- deciding --------------------------------------------------------------------------------------
 
 
-def decide(name: str, decision: str) -> str:
+def decide(name: str, decision: str, reason: str | None = None) -> str:
 	"""A supervisor accepts (Approved) or declines (Rejected), on the day itself."""
 	if decision not in ("Approved", "Rejected"):
 		frappe.throw(_("Decision must be Approved or Rejected."))
@@ -372,7 +373,7 @@ def decide(name: str, decision: str) -> str:
 			),
 			exc=OutsideOfficeRequestError,
 		)
-	return record_decision(doc, decision)
+	return record_decision(doc, decision, reason)
 
 
 def close_open_requests() -> None:

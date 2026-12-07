@@ -192,7 +192,14 @@
 				[
 					"status",
 					__("Status"),
-					__("Open while waiting. The approver sets Approved or Rejected, then Submit."),
+					__(
+						"Open while waiting. Approvers use the Approve and Reject buttons at the top; Reject asks for the reason, which the employee sees. HR can decide a request its approvers can't. The people at the top (nobody above them) are approved on sending.",
+					),
+				],
+				[
+					"rejection_reason",
+					__("Reason for Rejection"),
+					__("Why it was rejected, as the approver wrote it; the employee sees it in Drea One."),
 				],
 			],
 			end: [

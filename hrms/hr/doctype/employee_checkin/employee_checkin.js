@@ -12,6 +12,7 @@ frappe.ui.form.on("Employee Checkin", {
 			);
 		}
 		if (!frm.doc.__islocal) frm.trigger("add_fetch_shift_button");
+		frm.trigger("show_selfie");
 
 		const allow_geolocation_tracking = await frappe.db.get_single_value(
 			"HR Settings",
@@ -22,6 +23,18 @@ frappe.ui.form.on("Employee Checkin", {
 			hide_field(["fetch_geolocation", "latitude", "longitude", "geolocation"]);
 			return;
 		}
+	},
+
+	// the photo itself, never its file link (the owner's decision, 7 Dec 2026)
+	show_selfie(frm) {
+		const wrapper = frm.get_field("selfie_preview")?.$wrapper;
+		if (!wrapper) return;
+		wrapper.empty();
+		if (!frm.doc.selfie) return;
+		$("<img>", { alt: __("Selfie") })
+			.attr("src", frm.doc.selfie)
+			.css({ maxWidth: "240px", width: "100%", borderRadius: "12px", display: "block" })
+			.appendTo(wrapper);
 	},
 
 	fetch_geolocation: (frm) => {
