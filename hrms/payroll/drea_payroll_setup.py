@@ -41,9 +41,18 @@ JKK_RATE = 0.0024
 # full base, cut only for days before joining or after leaving; Unpaid Leave takes off a day's pay
 # (base / working days in the period) for each day of leave without pay or absence. Same net pay
 # as Frappe's own proration of Basic, but the cut is visible.
+#
+# Automatic attend (the Employee's auto_checkin tick, hrms.hr.auto_checkin) decides the attendance
+# cuts, not the structure (owner, 7 Dec 2026): a ticked person, leader or not, loses nothing for
+# absent days and pays no late penalty; leave without pay they applied for is still cut. Leaders
+# without the tick are cut like staff, from their prive. Formulas see Employee fields (auto_checkin)
+# and every component's abbreviation, 0 when the slip doesn't have it: "B + PRIVE" is the pay the
+# cut can't exceed, Basic for staff and the drawing for leaders.
 LATE_PENALTY_PER_DAY = 5000
 EMPLOYED_DAYS = "(payment_days + leave_without_pay + absent_days)"
-UNPAID_DAYS = "(leave_without_pay + absent_days)"
+UNPAID_DAYS = "(leave_without_pay + (0 if auto_checkin else absent_days))"
+UNPAID_LEAVE_FORMULA = f"min(B + PRIVE, base * {UNPAID_DAYS} / total_working_days) if total_working_days else 0"
+LATE_PENALTY_FORMULA = f"0 if auto_checkin else late_entry_days * {LATE_PENALTY_PER_DAY}"
 COMPONENTS = {
 	# earnings
 	"Basic": (
@@ -63,17 +72,11 @@ COMPONENTS = {
 	# component and code; Drea Finance books it on 310200 and allocates it per partner at year end.
 	# The amount is the base of their assignment on "Drea Leader". Not taxable as salary.
 	"Prive": ("PRIVE", "Earning", "base", "PRIVE", 0, 0),
-	# deductions taken from pay: only cuts the company keeps; they reduce salary in Finance
+	# deductions taken from pay: only cuts the company keeps; they reduce salary in Finance (a
+	# leader's reduce prive: hrms.payroll.drea_finance.person_amounts)
 	# HR's rule: Rp5.000 per late day (owner, 1 Dec 2026; was Rp50.000)
-	"Late Penalty": ("LATE", "Deduction", f"late_entry_days * {LATE_PENALTY_PER_DAY}", "SALARY", 0, 1),
-	"Unpaid Leave": (
-		"UnLe",
-		"Deduction",
-		f"min(B, base * {UNPAID_DAYS} / total_working_days) if total_working_days else 0",
-		"SALARY",
-		0,
-		1,
-	),
+	"Late Penalty": ("LATE", "Deduction", LATE_PENALTY_FORMULA, "SALARY", 0, 1),
+	"Unpaid Leave": ("UnLe", "Deduction", UNPAID_LEAVE_FORMULA, "SALARY", 0, 1),
 	# employer contributions: the company pays on top, nothing is taken from pay (owner, 27 Nov
 	# 2026: the amount HR enters is what the person receives). Each BPJS line is the company's share
 	# plus the employee's share the company pays for them. For PPh 21: Kesehatan, JKK and JKM paid
@@ -154,10 +157,11 @@ STRUCTURES = {
 		"employer_contributions": ["PPh21"],
 	},
 	# partners paid by drawing (prive): their monthly drawing is the base of their assignment. No
-	# BPJS, PPh 21, unpaid days or late penalty: a drawing is not a salary.
+	# BPJS or PPh 21: a drawing is not a salary. Absent and late days are cut from it unless the
+	# leader has automatic attend (owner, 7 Dec 2026; was: never cut, 27 Nov 2026).
 	"Drea Leader - {abbr}": {
 		"earnings": ["Prive"],
-		"deductions": [],
+		"deductions": ["Unpaid Leave", "Late Penalty"],
 		"employer_contributions": [],
 	},
 }

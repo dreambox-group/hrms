@@ -133,7 +133,7 @@ class TestDreaPayrollSetup(IntegrationTestCase):
 
 		setup.apply(dry_run=False, companies=[COMPANY], commit=False)
 		self.assertEqual(
-			frappe.db.get_value("Salary Component", "Late Penalty", "formula"), "late_entry_days * 5000"
+			frappe.db.get_value("Salary Component", "Late Penalty", "formula"), setup.LATE_PENALTY_FORMULA
 		)
 
 		# a site still on Rp50.000, with a submitted structure: the patch moves both
@@ -202,7 +202,9 @@ class TestDreaPayrollSetup(IntegrationTestCase):
 		self.assertEqual(frappe.db.get_value("Account", account, "root_type"), "Equity")
 		structure = frappe.get_doc("Salary Structure", f"Drea Leader - {abbr}")
 		self.assertEqual([r.salary_component for r in structure.earnings], ["Prive"])
-		self.assertEqual(structure.deductions + structure.employer_contributions, [])
+		# absent and late days are cut from the drawing unless the leader has automatic attend
+		self.assertEqual([r.salary_component for r in structure.deductions], ["Unpaid Leave", "Late Penalty"])
+		self.assertEqual(structure.employer_contributions, [])
 		if structure.docstatus == 0:
 			structure.submit()
 
@@ -214,9 +216,67 @@ class TestDreaPayrollSetup(IntegrationTestCase):
 			row.salary_component: row.amount
 			for table in ("earnings", "deductions", "employer_contributions")
 			for row in slip.get(table)
+			if row.amount
 		}
-		self.assertEqual(lines, {"Prive": 20_000_000})  # no BPJS, PPh 21 or cuts on a drawing
+		self.assertEqual(lines, {"Prive": 20_000_000})  # no BPJS or PPh 21 on a drawing; no days missed
 		self.assertEqual(slip.net_pay, 20_000_000)
+
+	def test_absent_and_late_cuts_follow_automatic_attend(self):
+		# owner, 7 Dec 2026: the tick decides, leader or not. Working days 20, base 10.000.000:
+		# a day's pay is 500.000.
+		def cut(formula, auto_checkin, **slip):
+			context = {abbr: 0 for abbr in ("B", "PRIVE")}
+			context.update(
+				base=10_000_000, total_working_days=20, auto_checkin=auto_checkin, leave_without_pay=0,
+				absent_days=0, late_entry_days=0,
+			)
+			context.update(slip)
+			return _safe_eval(formula, COMPONENT_EVAL_GLOBALS.copy(), context)  # as a slip does
+
+		from hrms.payroll.utils import COMPONENT_EVAL_GLOBALS, _safe_eval
+
+		unpaid, late = setup.UNPAID_LEAVE_FORMULA, setup.LATE_PENALTY_FORMULA
+		for pay in ({"B": 10_000_000}, {"PRIVE": 10_000_000}):  # staff on Basic, leader on Prive
+			self.assertEqual(cut(unpaid, 0, absent_days=2, leave_without_pay=1, **pay), 1_500_000)
+			self.assertEqual(cut(unpaid, 1, absent_days=2, leave_without_pay=1, **pay), 500_000)  # LWP only
+			self.assertEqual(cut(late, 0, late_entry_days=3, **pay), 15_000)
+			self.assertEqual(cut(late, 1, late_entry_days=3, **pay), 0)
+			self.assertEqual(cut(unpaid, 0, absent_days=30, **pay), 10_000_000)  # never more than the pay
+
+	def test_patch_moves_formulas_and_adds_cuts_to_leaders(self):
+		from hrms.patches.v16_0 import attendance_cuts_follow_auto_attend as patch
+
+		setup.apply(dry_run=False, companies=[COMPANY], commit=False)
+		abbr = frappe.get_cached_value("Company", COMPANY, "abbr")
+		# a site from before 7 Dec: old formulas, a submitted leader structure without cuts
+		leader = frappe.get_doc("Salary Structure", f"Drea Leader - {abbr}")
+		if leader.docstatus == 0:
+			leader.submit()
+		for row in leader.deductions:
+			frappe.db.delete("Salary Detail", row.name)
+		intern = frappe.get_doc("Salary Structure", f"Drea Intern - {abbr}")
+		for row in intern.deductions:
+			frappe.db.set_value("Salary Detail", row.name, "formula", patch.OLD[row.salary_component])
+		for component, formula in patch.OLD.items():
+			frappe.db.set_value("Salary Component", component, "formula", formula)
+
+		patch.execute()
+		patch.execute()  # again: nothing more
+		for name in (leader.name, intern.name):
+			rows = frappe.get_all(
+				"Salary Detail",
+				filters={"parent": name, "parentfield": "deductions"},
+				fields=["salary_component", "formula", "abbr"],
+				order_by="idx",
+			)
+			self.assertEqual(
+				[(r.salary_component, r.formula) for r in rows],
+				[("Unpaid Leave", setup.UNPAID_LEAVE_FORMULA), ("Late Penalty", setup.LATE_PENALTY_FORMULA)],
+				name,
+			)
+		self.assertEqual(
+			frappe.db.get_value("Salary Component", "Unpaid Leave", "formula"), setup.UNPAID_LEAVE_FORMULA
+		)
 
 	def test_pay_code_must_be_in_the_accounts_table(self):
 		setup.apply(dry_run=False, companies=[COMPANY], commit=False)

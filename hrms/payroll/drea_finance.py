@@ -127,7 +127,11 @@ def summarise(slips, lines_by_slip, company_code, division_code, components, cod
 
 
 def person_amounts(slip, lines, components, codes, problems) -> dict:
-	"""{pay code: whole rupiah} for one slip; a cut mapped to an earning code is taken off it."""
+	"""{pay code: whole rupiah} for one slip; a cut mapped to an earning code is taken off it.
+
+	A leader is paid prive, not salary: their late and absent cuts (mapped to SALARY) are taken off
+	PRIVE when the slip pays PRIVE and no SALARY (owner, 7 Dec 2026)."""
+	paid = {components.get(line["salary_component"]) for line in lines if line["parentfield"] == "earnings"}
 	amounts = {}
 	for line in lines:
 		if (
@@ -164,6 +168,8 @@ def person_amounts(slip, lines, components, codes, problems) -> dict:
 		amount = round(flt(line["amount"]))
 		if line["parentfield"] == "deductions" and kind == "earning":
 			amount = -amount  # a cut the company keeps, e.g. the late penalty
+			if code == "SALARY" and "SALARY" not in paid and "PRIVE" in paid:
+				code = "PRIVE"
 		amounts[code] = amounts.get(code, 0) + amount
 	return {k: v for k, v in sorted(amounts.items()) if v}
 
