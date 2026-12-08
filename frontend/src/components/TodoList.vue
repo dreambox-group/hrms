@@ -58,6 +58,7 @@
 				<LeaveDecisionButtons
 					v-else-if="item.attendanceRequest"
 					:attendance-request="item.attendanceRequest"
+					:late="item.late"
 					class="w-full lg:w-auto"
 					:full-width="!isDesktop"
 				/>
@@ -162,8 +163,9 @@ const items = computed(() => {
 		})
 	}
 
-	// today only: people the user supervises who checked in away from their office; declined counts as
-	// late, not decided today counts as present
+	// people the user supervises who checked in away from their office, until the end of that pay period
+	// (the payroll cut-off). Accepting doesn't clear a late check-in (after the late mark it is late either
+	// way); declining makes any check-in late; not decided by then counts as accepted
 	for (const row of data.outside_office_approvals || []) {
 		list.push({
 			key: `outside-${row.name}`,
@@ -175,16 +177,22 @@ const items = computed(() => {
 			title: row.outside_office_reason,
 			meta: [
 				__("Checked in {0} · {1} from {2}", [
-					dayjs(row.time).format("HH:mm"),
+					dayjs(row.time).format(dayjs(row.time).isSame(dayjs(), "day") ? "HH:mm" : "ddd D MMM, HH:mm"),
 					row.office_distance >= 1000
 						? __("{0} km", [(row.office_distance / 1000).toFixed(1)])
 						: __("{0} m", [row.office_distance]),
 					row.location || __("the office"),
 				]),
-				__("decide today; declined counts as late"),
+				row.late
+					? __("already late: late whether you accept or decline")
+					: __("on time if you accept, late if you decline"),
+				dayjs(row.decide_by).isSame(dayjs(), "day")
+					? __("decide today, the payroll cut-off")
+					: __("decide by {0}", [dayjs(row.decide_by).format("ddd D MMM")]),
 			].join(" · "),
 			note: row.note,
 			attendanceRequest: row.name,
+			late: row.late,
 		})
 	}
 

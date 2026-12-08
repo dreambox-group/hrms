@@ -4,7 +4,11 @@
 			class="flex flex-row items-center justify-center gap-2 rounded border border-dashed px-3 py-3 text-sm font-medium text-gray-800 cursor-pointer"
 		>
 			<FeatherIcon name="upload" class="h-4 w-4" />
-			{{ leaveDocumentUpload.loading ? __("Uploading…") : __("Upload the supporting document") }}
+			{{
+				leaveDocumentUpload.loading
+					? __("Uploading…")
+					: label || __("Upload the supporting document")
+			}}
 			<input
 				type="file"
 				class="hidden"
@@ -24,7 +28,10 @@ import { FeatherIcon, toast } from "frappe-ui"
 import { homeData, leaveDocumentUpload } from "@/data/home"
 
 const __ = inject("$translate")
-const props = defineProps({ leaveApplication: { type: String, required: true } })
+const props = defineProps({
+	leaveApplication: { type: String, required: true },
+	label: { type: String, default: "" },
+})
 const emit = defineEmits(["uploaded"])
 
 function upload(event) {

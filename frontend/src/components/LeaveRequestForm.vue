@@ -132,11 +132,28 @@
 						{{ __("Supporting document") }}
 						<span class="font-normal text-gray-700">{{ __("(optional, can be added later)") }}</span>
 					</span>
+					<div v-if="file" class="flex flex-row items-center gap-2 rounded-xl border border-control px-3 py-2">
+						<FeatherIcon name="file-text" class="h-4 w-4 flex-none text-gray-700" />
+						<span class="min-w-0 flex-1 truncate text-sm font-medium text-ink">{{ file.name }}</span>
+						<label class="cursor-pointer rounded-full px-3 py-1.5 text-sm font-semibold text-brand-600 hover:bg-gray-50">
+							{{ __("Change") }}
+							<input type="file" class="hidden" accept="image/*,application/pdf" @change="pickFile" />
+						</label>
+						<button
+							type="button"
+							class="flex h-8 w-8 flex-none items-center justify-center rounded-full text-gray-700 hover:bg-gray-100"
+							:aria-label="__('Remove {0}', [file.name])"
+							@click="file = null"
+						>
+							<FeatherIcon name="x" class="h-4 w-4" />
+						</button>
+					</div>
 					<label
+						v-else
 						class="flex cursor-pointer flex-row items-center justify-center gap-2 rounded-xl border border-dashed border-control px-3 py-3 text-sm font-medium text-ink hover:bg-gray-50"
 					>
-						<FeatherIcon :name="file ? 'file-text' : 'upload'" class="h-4 w-4" />
-						{{ file ? file.name : __("Add a photo or PDF") }}
+						<FeatherIcon name="upload" class="h-4 w-4" />
+						{{ __("Add a photo or PDF") }}
 						<input type="file" class="hidden" accept="image/*,application/pdf" @change="pickFile" />
 					</label>
 				</div>
@@ -504,7 +521,8 @@ const insert = createResource({ url: "frappe.client.insert" })
 const sending = computed(() => insert.loading || leaveDocumentUpload.loading)
 
 function pickFile(event) {
-	file.value = event.target.files?.[0] || null
+	// cancelling the picker keeps the file already chosen
+	file.value = event.target.files?.[0] || file.value
 	event.target.value = ""
 }
 

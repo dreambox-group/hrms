@@ -20,7 +20,15 @@
 
 		<div v-if="attachments.data?.length" class="flex flex-col gap-1.5">
 			<div class="text-sm font-semibold text-gray-700">{{ __("Attachments") }}</div>
-			<AttachmentThumbnails :files="attachments.data" />
+			<AttachmentThumbnails
+				:files="attachments.data"
+				:can-remove="canRemove"
+				:removing="removeDocument.loading ? removeDocument.params?.file : ''"
+				@remove="remove"
+			/>
+			<div v-if="isOwnLeave && isOpen && !isHR" class="text-xs text-gray-500">
+				{{ __("Wrong file? Tap × to remove it, while the request is waiting. Once it is decided, only HR can remove it.") }}
+			</div>
 		</div>
 
 		<!-- the supporting document can follow the request -->
@@ -38,6 +46,13 @@
 				@uploaded="attachments.reload()"
 			/>
 		</div>
+		<!-- more files (a second page, the right photo), also after the request is decided -->
+		<LeaveDocumentUpload
+			v-else-if="isOwnLeave && canAddDocuments"
+			:leave-application="doc.name"
+			:label="attachments.data?.length ? __('Add another file') : __('Add a photo or PDF')"
+			@uploaded="attachments.reload()"
+		/>
 
 		<LeaveDecisionButtons
 			v-if="canDecide"
@@ -53,11 +68,12 @@
 
 <script setup>
 import { computed, inject, watch } from "vue"
-import { createResource } from "frappe-ui"
+import { createResource, toast } from "frappe-ui"
 
 import AttachmentThumbnails from "@/components/AttachmentThumbnails.vue"
 import LeaveDecisionButtons from "@/components/LeaveDecisionButtons.vue"
 import LeaveDocumentUpload from "@/components/LeaveDocumentUpload.vue"
+import { homeData } from "@/data/home"
 import { settings } from "@/data/settings"
 
 const __ = inject("$translate")
@@ -86,7 +102,53 @@ watch(
 	{ immediate: true }
 )
 
+const removeDocument = createResource({
+	url: "hrms.hr.doctype.leave_application.leave_documents.remove_leave_document",
+})
+
 const isOpen = computed(() => props.doc?.docstatus === 0 && props.doc?.status === "Open")
+const canAddDocuments = computed(
+	() =>
+		attachments.fetched &&
+		props.doc?.docstatus !== 2 &&
+		!["Rejected", "Cancelled"].includes(props.doc?.status)
+)
+
+// as the server allows (leave_documents.can_remove_leave_document): HR always; the employee their own
+// upload while the request is waiting
+function canRemove(file) {
+	if (isHR.value) return true
+	return isOwnLeave.value && isOpen.value && file.owner === user?.data?.name
+}
+
+function remove(file) {
+	if (!window.confirm(__("Remove {0}?", [file.file_name]))) return
+	removeDocument.submit(
+		{ file: file.name },
+		{
+			onSuccess() {
+				attachments.reload()
+				homeData.reload()
+				toast({
+					title: __("Removed"),
+					text: __("{0} was taken off the request.", [file.file_name]),
+					icon: "check-circle",
+					position: "bottom-center",
+					iconClasses: "text-green-500",
+				})
+			},
+			onError(error) {
+				toast({
+					title: __("Error"),
+					text: error.messages?.[0] || __("The file could not be removed."),
+					icon: "alert-circle",
+					position: "bottom-center",
+					iconClasses: "text-red-500",
+				})
+			},
+		}
+	)
+}
 const isOwnLeave = computed(() => props.doc?.employee === employee?.data?.name)
 const isHR = computed(() => (user?.data?.roles || []).some((role) => HR_ROLES.includes(role)))
 

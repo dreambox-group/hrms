@@ -64,7 +64,7 @@ def get_home_data() -> dict:
 		"team": team,
 		"approval_by_levels": is_leave_approval_by_levels(),
 		"missing_documents": get_missing_documents_for(user),
-		# today's check-ins outside the office by the people the user supervises, for their decision
+		# check-ins outside the office by the people the user supervises, for their decision until the end of the pay period
 		"outside_office_approvals": outside_office.get_requests_waiting_for(user),
 		"cuti_pengganti_approvals": get_requests_waiting_for(user),
 		"me": get_my_day(employee, date) if employee else None,
@@ -105,7 +105,7 @@ def get_my_day(employee: dict, date) -> dict:
 			as_dict=True,
 		)
 		if row.outside_office:
-			# Open (the supervisor decides today), Approved or Rejected (counts as late)
+			# Open (the supervisor decides by the end of the pay period), Approved or Rejected (counts as late)
 			row.outside_office.status = outside_office.get_day_status(employee["name"], date)
 			# a wrong place or a bad GPS fix: the employee may take it back and check in again
 			from hrms.hr.attendance_correction import get_undoable_checkins
