@@ -200,7 +200,7 @@ class TestLeaveApprovalLevels(HRMSTestSuite):
 		finally:
 			frappe.set_user("Administrator")
 
-	def test_staff_ask_at_most_14_days_back(self):
+	def test_staff_ask_at_most_30_days_back(self):
 		staff = make_employee("la.staff@example.com", COMPANY, department=self.finance)
 		staff_user = make_user("la.staff@example.com", "Employee")
 
@@ -221,10 +221,10 @@ class TestLeaveApprovalLevels(HRMSTestSuite):
 			finally:
 				frappe.set_user("Administrator")
 
-		check(14, staff_user)
-		self.assertRaises(frappe.ValidationError, check, 15, staff_user)
+		check(30, staff_user)
+		self.assertRaises(frappe.ValidationError, check, 31, staff_user)
 		# HR enters older leave
-		check(40, "Administrator")
+		check(60, "Administrator")
 
 	def test_required_and_regular_approval_needed(self):
 		application = apply_for_leave(

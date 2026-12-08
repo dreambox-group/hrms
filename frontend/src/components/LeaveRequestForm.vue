@@ -103,13 +103,6 @@
 					>
 						{{ __("{0} is always exactly {1}.", [form.leave_type, fixedLabel(fixedRule)]) }}
 					</div>
-					<label
-						v-if="isSingleDay && !fixedRule"
-						class="flex min-h-[44px] flex-row items-center gap-2.5 text-sm text-ink"
-					>
-						<input v-model="form.half_day" type="checkbox" class="h-[18px] w-[18px] rounded accent-brand-600" />
-						{{ __("Half day only") }}
-					</label>
 				</div>
 
 				<!-- summary -->
@@ -249,7 +242,7 @@ const emit = defineEmits(["close"])
 
 const WEEKDAYS = [__("Mon"), __("Tue"), __("Wed"), __("Thu"), __("Fri"), __("Sat"), __("Sun")].map((day) => day[0])
 
-const blank = () => ({ leave_type: "", from_date: "", to_date: "", half_day: false, description: "", leave_approver: "" })
+const blank = () => ({ leave_type: "", from_date: "", to_date: "", description: "", leave_approver: "" })
 const form = reactive(blank())
 const file = ref(null)
 const errors = ref([])
@@ -317,7 +310,6 @@ const fixedLabel = (rule) =>
 const fixedEnd = createResource({ url: "hrms.api.employee_app.get_fixed_leave_end" })
 function setFixedEnd() {
 	if (!(fixedRule.value && form.from_date)) return
-	form.half_day = false
 	fixedEnd.submit(
 		{ leave_type: form.leave_type, from_date: form.from_date },
 		{
@@ -419,7 +411,6 @@ function pick(date) {
 	if (!form.from_date || form.to_date) {
 		form.from_date = date
 		form.to_date = ""
-		form.half_day = false
 	} else if (date < form.from_date) {
 		form.to_date = form.from_date
 		form.from_date = date
@@ -439,13 +430,12 @@ const localDays = computed(() => {
 	}
 	return count
 })
-const isSingleDay = computed(() => Boolean(form.from_date) && form.from_date === toDate.value && localDays.value === 1)
 
 const leaveDays = createResource({
 	url: "hrms.hr.doctype.leave_application.leave_application.get_number_of_leave_days",
 })
 watch(
-	() => [form.leave_type, form.from_date, toDate.value, form.half_day],
+	() => [form.leave_type, form.from_date, toDate.value],
 	() => {
 		if (!(form.leave_type && form.from_date)) return
 		leaveDays.submit({
@@ -453,14 +443,12 @@ watch(
 			leave_type: form.leave_type,
 			from_date: form.from_date,
 			to_date: toDate.value,
-			half_day: form.half_day ? 1 : 0,
-			half_day_date: form.half_day ? form.from_date : null,
 		})
 	}
 )
 const days = computed(() => {
 	if (form.leave_type && leaveDays.data != null && !leaveDays.loading) return Number(leaveDays.data)
-	return form.half_day ? 0.5 : localDays.value
+	return localDays.value
 })
 
 const rangeLabel = computed(() => {
@@ -472,7 +460,7 @@ watch(
 	() => [movesEndDate.value, days.value],
 	([moves, count]) => moves && count > 0 && endDatePreview.submit({ days: count })
 )
-const daysLabel = (n) => (n === 0.5 ? __("half a day") : n === 1 ? __("1 day") : __("{0} days", [n]))
+const daysLabel = (n) => (n === 1 ? __("1 day") : __("{0} days", [n]))
 
 const summary = computed(() => {
 	const line1 = `${rangeLabel.value} · ${daysLabel(days.value)}`
@@ -528,8 +516,6 @@ function send() {
 		leave_type: form.leave_type,
 		from_date: form.from_date,
 		to_date: toDate.value,
-		half_day: form.half_day ? 1 : 0,
-		half_day_date: form.half_day ? form.from_date : null,
 		description: form.description,
 		posting_date: dayjs().format("YYYY-MM-DD"),
 		status: "Open",

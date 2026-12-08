@@ -82,8 +82,8 @@ class LeaveRequestLockedError(frappe.ValidationError):
 # roles that may still correct a leave request after it has been sent
 LEAVE_CORRECTION_ROLES = ("HR Manager", "HR User", "System Manager")
 
-# The owner's decision (7 Dec 2026): staff may request leave up to 14 days back; HR enters anything older.
-LEAVE_BACKDATE_LIMIT_DAYS = 14
+# The owner's decision (8 Dec 2026, was 14 days on 7 Dec): staff may request leave up to 30 days back; HR enters anything older.
+LEAVE_BACKDATE_LIMIT_DAYS = 30
 # what the employee and approvers can't change once the request is sent: approvers decide with
 # decide_leave_application / record_leave_decision instead of editing the status
 LOCKED_AFTER_REQUEST = (
