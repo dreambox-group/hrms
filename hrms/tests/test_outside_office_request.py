@@ -1,9 +1,11 @@
 # Copyright (c) 2026, Dreambox and contributors
 # See license.txt
-"""A check-in outside the office makes one Attendance Request a day; the supervisors decide that day:
-accepted counts as present, declined counts as late, not decided counts as present (owner, 1 Dec 2026)."""
+"""A check-in outside the office makes one Attendance Request a day; the supervisors decide by the end of
+its pay period: accepted counts as present, declined counts as late, not decided counts as accepted (owner,
+1 Dec 2026; the pay-period deadline since 8 Dec 2026)."""
 
 from datetime import datetime
+from unittest.mock import patch
 
 import frappe
 from frappe.utils import add_days, get_datetime, get_time, get_year_ending, get_year_start, getdate
@@ -20,9 +22,10 @@ from hrms.hr.doctype.attendance_request.outside_office import (
 from hrms.hr.doctype.employee_checkin.test_employee_checkin import make_shift_location
 from hrms.hr.doctype.leave_application.test_leave_approval_levels import make_department
 from hrms.hr.doctype.shift_type.test_shift_type import make_shift_assignment, setup_shift_type
-from hrms.hr.penalties import get_penalties
+from hrms.hr.penalties import get_pay_period, get_penalties
 from hrms.tests.utils import HRMSTestSuite, make_user
 
+MODULE = "hrms.hr.doctype.attendance_request.outside_office"
 COMPANY = "_Test Company"
 STAFF = "oo.staff@example.com"
 HEAD = "oo.head@example.com"  # Required supervisor
@@ -121,6 +124,17 @@ class TestOutsideOfficeRequest(HRMSTestSuite):
 		)
 		return frappe.get_doc("Attendance", name) if name else None
 
+	def notification(self, name) -> str:
+		return frappe.db.get_value(
+			"PWA Notification",
+			{
+				"reference_document_type": "Attendance Request",
+				"reference_document_name": name,
+				"to_user": HEAD,
+			},
+			"message",
+		)
+
 	def mark_auto_attendance(self):
 		frappe.get_doc("Shift Type", self.shift.name).process_auto_attendance()
 
@@ -166,6 +180,9 @@ class TestOutsideOfficeRequest(HRMSTestSuite):
 			self.assertEqual([row.name for row in rows], [request.name])
 			self.assertEqual(rows[0].note, "Client visit in BSD")
 			self.assertEqual(rows[0].location, self.office)
+			# 08:05 is before the late mark: the supervisor sees it stays on time only if accepted
+			self.assertFalse(rows[0].late)
+		self.assertIn("On time if you accept, late if you decline", self.notification(request.name))
 		self.assertEqual(get_requests_waiting_for(OTHER), [])
 		self.assertRaises(frappe.PermissionError, self.decide_as, OTHER, request.name, "Approved")
 		# HR doesn't see it until a supervisor declines it
@@ -234,6 +251,10 @@ class TestOutsideOfficeRequest(HRMSTestSuite):
 	def test_accept_wfh_and_a_late_checkin_stays_late(self):
 		self.checkin(at="09:00:00", reason="WFH")
 		name = self.request_for()
+		# the supervisor is told accepting won't change the late mark (owner, 8 Dec 2026)
+		self.assertTrue(get_requests_waiting_for(HEAD)[0].late)
+		self.assertIn("at 09:00", self.notification(name))
+		self.assertIn("late whether you accept or decline", self.notification(name))
 		self.decide_as(HEAD, name, "Approved")
 		self.decide_as(LEAD, name, "Approved")
 		attendance = self.attendance()
@@ -305,27 +326,42 @@ class TestOutsideOfficeRequest(HRMSTestSuite):
 			)
 		)
 
-	# --- not decided that day: present ---------------------------------------------------------------
+	# --- until the payroll cut-off (owner, 8 Dec 2026) -------------------------------------------------
 
-	def test_not_decided_that_day_counts_as_present(self):
+	def test_decide_until_the_end_of_the_pay_period(self):
 		yesterday = add_days(getdate(), -1)
 		self.checkin(day=yesterday)
 		old = self.request_for(yesterday)
 		self.checkin()
 		new = self.request_for()
+		deadline = get_pay_period(yesterday)[1]
 
-		# supervisors decide on the day itself only
-		self.assertRaises(OutsideOfficeRequestError, self.decide_as, HEAD, old, "Rejected")
-		self.assertEqual(get_requests_waiting_for(HEAD)[0].name, new)
+		# on the last day of the pay period the supervisors still see it, oldest first, and decide
+		with patch(f"{MODULE}.today", return_value=str(deadline)):
+			rows = get_requests_waiting_for(HEAD)
+			self.assertEqual(rows[0].name, old)
+			self.assertEqual(getdate(rows[0].decide_by), deadline)
+			close_open_requests()
+			self.assertEqual(frappe.db.get_value("Attendance Request", old, "docstatus"), 0)
+			self.decide_as(LEAD, old, "Rejected")
+		self.assertTrue(self.attendance(yesterday).late_entry)
+		self.assertEqual(frappe.db.get_value("Attendance Request", new, "status"), "Open")
 
-		close_open_requests()
+	def test_not_decided_by_the_end_of_the_pay_period_counts_as_accepted(self):
+		yesterday = add_days(getdate(), -1)
+		self.checkin(day=yesterday)
+		old = self.request_for(yesterday)
+		after = add_days(get_pay_period(yesterday)[1], 1)
+
+		with patch(f"{MODULE}.today", return_value=str(after)):
+			self.assertNotIn(old, [row.name for row in get_requests_waiting_for(HEAD)])
+			self.assertRaises(OutsideOfficeRequestError, self.decide_as, HEAD, old, "Rejected")
+			close_open_requests()
 		request = frappe.get_doc("Attendance Request", old)
 		self.assertEqual((request.docstatus, request.status), (1, "Approved"))
 		attendance = self.attendance(yesterday)
 		self.assertEqual(attendance.status, "Present")
 		self.assertFalse(attendance.late_entry)
-		# today's is still waiting
-		self.assertEqual(frappe.db.get_value("Attendance Request", new, "status"), "Open")
 
 	# --- HR deletes a wrong check-in (owner's review, 1 Dec 2026) ------------------------------------
 

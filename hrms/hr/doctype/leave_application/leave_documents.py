@@ -147,3 +147,35 @@ def upload_leave_document(leave_application: str, filename: str, content: str) -
 	).insert(ignore_permissions=True)
 	doc.add_comment("Attachment", _("Supporting document added: {0}").format(file.file_name))
 	return {"name": file.name, "file_name": file.file_name, "file_url": file.file_url}
+
+
+def can_remove_leave_document(leave, file_owner: str, user: str | None = None) -> bool:
+	"""Who may take a supporting document off a leave request (owner, 8 Dec 2026).
+
+	HR always may. The employee may remove a file they uploaded only while the request is still waiting:
+	once it is decided, the approver decided on what they saw, so the employee can add files but not
+	remove them.
+	"""
+	user = user or frappe.session.user
+	if set(CORRECTION_ROLES) & set(frappe.get_roles(user)):
+		return True
+	is_own = frappe.db.get_value("Employee", leave.employee, "user_id") == user
+	return bool(is_own and file_owner == user and leave.docstatus == 0 and leave.status == "Open")
+
+
+@frappe.whitelist(methods=["POST"])
+def remove_leave_document(file: str) -> None:
+	"""Removes a supporting document from a leave request, e.g. a wrong photo (see can_remove_leave_document)."""
+	values = frappe.db.get_value(
+		"File", file, ["attached_to_doctype", "attached_to_name", "file_name", "owner"], as_dict=True
+	)
+	if not values or values.attached_to_doctype != "Leave Application":
+		frappe.throw(_("This file is not on a leave request."), frappe.DoesNotExistError)
+	leave = frappe.get_doc("Leave Application", values.attached_to_name)
+	if not can_remove_leave_document(leave, values.owner):
+		frappe.throw(
+			_("Once the request is decided, only HR can remove its documents. You can still add one."),
+			frappe.PermissionError,
+		)
+	frappe.delete_doc("File", file, ignore_permissions=True)
+	leave.add_comment("Attachment Removed", _("Supporting document removed: {0}").format(values.file_name))

@@ -16,7 +16,7 @@ const STEPS = (__) => ({
 		[null, __("Welcome to Drea One"), __("Your HR in one place: check in, ask for leave, see your schedule and your salary. This tour shows the Home screen.")],
 		["nav", __("Sections"), __("Attendance, Leaves, Employee Schedule and Salary, in the menu on the left. On a phone they are at the bottom.")],
 		["tabs", __("Sections"), __("Attendance, Leaves, Employee Schedule and Salary.")],
-		["checkin", __("Check in"), __("Check in when you start work and out when you finish. The app asks for your location and a selfie. Away from the office? Pick a reason; your supervisors decide that day. Wrong place? Check in again before they decide.")],
+		["checkin", __("Check in"), __("Check in when you start work and out when you finish. The app asks for your location and a selfie. Away from the office? Pick a reason; your supervisors decide by the end of the pay period (the 18th). Accepted counts as present (still late if you checked in after the late mark); declined counts as late. Wrong place? Check in again that day, before they decide.")],
 		["todo", __("To do"), __("What is waiting for you: requests to approve if you are a supervisor, or a document to upload.")],
 		["team", __("Team today"), __("Who in your team is in, late, on leave or not checked in yet.")],
 		["leave", __("Your leave"), __("Days left and your next leave. Ask for leave from here.")],
@@ -37,10 +37,10 @@ const STEPS = (__) => ({
 	],
 	LeavesDashboard: [
 		[null, __("Leaves"), __("Your leave days, your requests and the holidays.")],
-		["request-leave", __("Request leave"), __("Pick the type, the dates and a reason. Your supervisors decide; you get a notification.")],
+		["request-leave", __("Request leave"), __("Pick the type, the dates and a reason, and add a photo or PDF if needed (Change or × swaps it before you send). Your supervisors decide; you get a notification.")],
 		["end-date", __("Contract end date"), __("Your leave moves your contract end date: each leave day adds a working day.")],
 		["balances", __("Your days"), __("Per leave type: used and left this period.")],
-		["my-requests", __("My requests"), __("Every request and its status. Open one to see it: still waiting, take it back with the bin icon; already approved, ask HR for a change. A rejected one shows the reason.")],
+		["my-requests", __("My requests"), __("Every request and its status. Open one to see it: still waiting, take it back with the bin icon or remove a wrong file with ×; already approved, you can still add files, and HR changes the rest. A rejected one shows the reason.")],
 		["cuti-pengganti", __("Overtime Submission"), __("Worked on a holiday? Send it here; once approved you get the same days off (Cuti Pengganti).")],
 		["holidays", __("Upcoming holidays"), __("The next days off.")],
 		["help", __("Need this again?"), __("This button explains the screen you are on.")],
@@ -59,7 +59,7 @@ const STEPS = (__) => ({
 	],
 	Approvals: [
 		[null, __("To do"), __("Everything waiting for you: leave, Overtime Submissions and outside-office check-ins of your team, and your own reminders.")],
-		["todo", __("Decide"), __("Approve or reject a request. Rejecting asks for the reason, which your team member sees in their notification.")],
+		["todo", __("Decide"), __("Approve or reject a request. Rejecting asks for the reason, which your team member sees in their notification. An outside-office check-in shows its time: on time stays on time only if you accept; after the late mark it is late either way. Decide by the end of the pay period (the 18th); if nobody does, it counts as accepted.")],
 		["help", __("Need this again?"), __("This button explains the screen you are on.")],
 	],
 })

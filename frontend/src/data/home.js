@@ -20,8 +20,8 @@ export const cutiPenggantiDecision = createResource({
 	url: "hrms.api.employee_app.decide_cuti_pengganti",
 })
 
-// a supervisor's decision on a check-in outside the office, that day: accepted counts as present,
-// declined counts as late
+// a supervisor's decision on a check-in outside the office, until the end of the pay period: accepted counts as present (and
+// still late after the late mark), declined counts as late
 export const outsideOfficeDecision = createResource({
 	url: "hrms.api.employee_app.decide_outside_office",
 })

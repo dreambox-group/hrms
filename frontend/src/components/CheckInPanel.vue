@@ -154,7 +154,7 @@
 						{{ __("You are {0} from {1}", [distanceLabel(distance), officeLocation.data.name]) }}
 					</div>
 					<div class="mt-1 text-sm leading-snug">
-						{{ __("Office check-in counts within {0} m. Why are you checking in from here? Your supervisor decides today: if they decline, the day counts as late.", [officeLocation.data.radius]) }}
+						{{ __("Office check-in counts within {0} m. Why are you checking in from here? Your supervisor decides by {1}: if they accept, it counts as present (late only if you are past the late mark); if they decline, the day counts as late.", [officeLocation.data.radius, decideBy]) }}
 					</div>
 				</div>
 				<div role="radiogroup" :aria-label="__('Reason')" class="flex flex-col gap-2">
@@ -326,6 +326,11 @@ const clock = computed(() => now.value.format("HH:mm"))
 
 // check-in only (HR: no check-out); the card follows the employee's status today from the server
 const me = computed(() => homeData.data?.me || null)
+// supervisors decide on a check-in outside the office until the end of the pay period (the payroll cut-off)
+const decideBy = computed(() => {
+	const end = homeData.data?.penalties?.period_end
+	return end ? dayjs(end).format("ddd D MMM") : __("the end of the pay period")
+})
 const firstInToday = computed(() => {
 	if (me.value?.checked_in_at) return dayjs(me.value.checked_in_at)
 	const log = (checkins.data || []).find(

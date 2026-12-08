@@ -1,18 +1,23 @@
 # Copyright (c) 2026, Dreambox and contributors
 # For license information, please see license.txt
-"""Check-ins outside the office: the employee's supervisors decide, the same day (owner, 1 Dec 2026).
+"""Check-ins outside the office: the employee's supervisors decide, by the end of the pay period (owner,
+1 Dec 2026; until the payroll cut-off instead of the same day since 8 Dec 2026).
 
 On an office (WFO) day, an employee who checks in further from the office than its Shift Location's radius
 picks a reason (Meeting di Luar / Tugas di Luar / WFH) and may add a note. Their first such check-in of the
 day makes a draft Attendance Request addressed to their supervisors (their leave approvers, by levels, as
 for Cuti Pengganti); staff never fill one in themselves. The supervisors get a Drea One notification and
-accept or decline it on Drea One's Home, that day only:
+accept or decline it on Drea One's Home until the last day of that pay period (the 18th: HR Settings' Pay
+Period Start Day is the 19th), so it is settled before the payroll:
 
 - Accepted: the request is submitted and Frappe marks the day: On Duty (Present) for Meeting di Luar and
-  Tugas di Luar, Work From Home for WFH. A check-in after the late mark is still late.
+  Tugas di Luar, Work From Home for WFH. A check-in after the late mark is still late (kept on 8 Dec 2026;
+  the supervisor's card and notification say which case it is).
 - Declined: the request is submitted as Rejected and the day counts as late (the same deduction as a late
   check-in), unless the employee is on leave that day. HR sees declined requests on the HR Dashboard.
-- Nobody decides that day: the next morning it is accepted, so the day counts as present.
+- Nobody decides by the end of the pay period: the next morning it is accepted, so the day counts as
+  present (late only if checked in after the late mark). Until then the automatic attendance run marks the
+  day from the check-ins, and a later decision changes it.
 
 Cancelling a decided request in the desk cancels the attendance it marked; the next automatic attendance
 run marks the day again from the check-ins. Attendance Requests without a check-in (HR's, for days with no
@@ -28,6 +33,7 @@ from frappe.utils import bold, cint, escape_html, format_date, get_datetime, get
 from erpnext.setup.doctype.employee.employee import is_holiday
 
 from hrms.hr.doctype.compensatory_leave_request.cuti_pengganti import is_hr, record_decision, set_approvers
+from hrms.hr.penalties import get_pay_period
 from hrms.hr.office_range import NOTE_MAX_LENGTH, REQUEST_REASONS, get_checkin_location
 from hrms.hr.supervisors import get_waiting_for
 
@@ -40,6 +46,11 @@ class OutsideOfficeRequestError(frappe.ValidationError):
 
 def is_outside_office_request(doc) -> bool:
 	return bool(doc.get("employee_checkin"))
+
+
+def decide_by(date):
+	"""The last day the supervisors can decide on a check-in of that date: the end of its pay period."""
+	return get_pay_period(date)[1]
 
 
 def deciding(doc) -> bool:
@@ -114,14 +125,26 @@ def make_request(checkin) -> str | None:
 def notify_supervisors(doc, checkin) -> None:
 	"""A Drea One notification for each supervisor, as for a leave request: they decide today."""
 	employee_user = frappe.db.get_value("Employee", doc.employee, "user_id")
+	# accepting doesn't clear a late check-in, so say which case this is (owner, 8 Dec 2026)
+	outcome = (
+		_("It is after the late mark, so it counts as late whether you accept or decline.")
+		if is_late(checkin, first_checkin_time(doc, checkin))
+		else _("On time if you accept, late if you decline.")
+	)
 	for user in {row.approver for row in doc.approvers} - {employee_user}:
 		notify(
 			user,
 			employee_user,
 			doc,
 			_(
-				"{0} checked in outside the office ({1}). Accept or decline it today; if nobody decides, it counts as present."
-			).format(bold(doc.employee_name), checkin.outside_office_reason),
+				"{0} checked in outside the office at {1} ({2}). {3} Decide by {4}; if nobody decides, it counts as accepted."
+			).format(
+				bold(doc.employee_name),
+				get_datetime(checkin.time).strftime("%H:%M"),
+				checkin.outside_office_reason,
+				outcome,
+				format_date(decide_by(doc.from_date)),
+			),
 		)
 
 
@@ -358,7 +381,7 @@ def link_checkins(doc, checkin, attendance: str) -> None:
 
 
 def decide(name: str, decision: str, reason: str | None = None) -> str:
-	"""A supervisor accepts (Approved) or declines (Rejected), on the day itself."""
+	"""A supervisor accepts (Approved) or declines (Rejected), until the end of the day's pay period."""
 	if decision not in ("Approved", "Rejected"):
 		frappe.throw(_("Decision must be Approved or Rejected."))
 	# lock the request so two supervisors deciding at the same time both count
@@ -366,10 +389,10 @@ def decide(name: str, decision: str, reason: str | None = None) -> str:
 	doc = frappe.get_doc(DOCTYPE, name)
 	if not is_outside_office_request(doc):
 		frappe.throw(_("This isn't a check-in outside the office."), frappe.PermissionError)
-	if doc.docstatus == 0 and getdate(doc.from_date) < getdate(today()):
+	if doc.docstatus == 0 and decide_by(doc.from_date) < getdate(today()):
 		frappe.throw(
-			_("Decisions on {0} closed at the end of that day, so it counts as present.").format(
-				format_date(doc.from_date)
+			_("Decisions on {0} closed on {1}, the end of its pay period, so it counts as accepted.").format(
+				format_date(doc.from_date), format_date(decide_by(doc.from_date))
 			),
 			exc=OutsideOfficeRequestError,
 		)
@@ -377,18 +400,23 @@ def decide(name: str, decision: str, reason: str | None = None) -> str:
 
 
 def close_open_requests() -> None:
-	"""Daily: a request nobody decided on by the end of its day is accepted, so the day counts as present."""
-	for name in frappe.get_all(
+	"""Daily: a request nobody decided on by the end of its pay period is accepted (present), so the
+	payroll that follows has the day settled."""
+	now = getdate(today())
+	for row in frappe.get_all(
 		DOCTYPE,
 		filters={
 			"employee_checkin": ("is", "set"),
 			"docstatus": 0,
 			"status": "Open",
-			"from_date": ("<", getdate(today())),
+			"from_date": ("<", now),
 		},
-		pluck="name",
+		fields=["name", "from_date"],
 		order_by="from_date",
 	):
+		if decide_by(row.from_date) >= now:
+			continue
+		name = row.name
 		try:
 			frappe.db.savepoint("close_outside_office")
 			doc = frappe.get_doc(DOCTYPE, name)
@@ -398,7 +426,9 @@ def close_open_requests() -> None:
 			doc.submit()
 			doc.add_comment(
 				"Info",
-				_("Nobody decided on {0}, so the day counts as present.").format(format_date(doc.from_date)),
+				_("Nobody decided on {0} by {1}, so it counts as accepted.").format(
+					format_date(doc.from_date), format_date(decide_by(doc.from_date))
+				),
 			)
 		except Exception:
 			frappe.db.rollback(save_point="close_outside_office")
@@ -411,7 +441,8 @@ def close_open_requests() -> None:
 
 
 def get_requests_waiting_for(user: str) -> list[dict]:
-	"""Today's check-ins outside the office waiting for the user's decision (Drea One's Home)."""
+	"""Check-ins outside the office waiting for the user's decision (Drea One's Home), until the end of
+	their pay period, oldest first."""
 	waiting = get_waiting_for(user, DOCTYPE)
 	if not waiting:
 		return []
@@ -421,11 +452,15 @@ def get_requests_waiting_for(user: str) -> list[dict]:
 			"name": ("in", list(waiting)),
 			"docstatus": 0,
 			"status": "Open",
-			"from_date": getdate(today()),
+			"from_date": ("<=", getdate(today())),
 		},
 		fields=["name", "employee", "employee_name", "department", "from_date", "employee_checkin"],
-		order_by="creation",
+		order_by="from_date, creation",
 	)
+	now = getdate(today())
+	rows = [row for row in rows if decide_by(row.from_date) >= now]
+	for row in rows:
+		row.decide_by = decide_by(row.from_date)
 	return add_checkin_details(rows)
 
 
@@ -486,6 +521,7 @@ def add_checkin_details(rows: list[dict]) -> list[dict]:
 				"name",
 				"time",
 				"shift",
+				"shift_start",
 				"office_distance",
 				"outside_office_reason",
 				"outside_office_note",
@@ -498,6 +534,8 @@ def add_checkin_details(rows: list[dict]) -> list[dict]:
 		row.office_distance = checkin.office_distance
 		row.outside_office_reason = checkin.outside_office_reason
 		row.note = checkin.outside_office_note
+		# late by the clock: accepting doesn't change that, declining makes any check-in late (owner, 8 Dec)
+		row.late = bool(checkin) and is_late(checkin, first_checkin_time(row, checkin))
 		location = get_checkin_location(row.employee, checkin.shift, checkin.time) if checkin else None
 		row.location = location.name if location else None
 	return rows

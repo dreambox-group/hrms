@@ -16,6 +16,7 @@ from hrms.hr.doctype.leave_application.leave_application import (
 )
 from hrms.hr.doctype.leave_application.leave_documents import (
 	get_missing_documents,
+	remove_leave_document,
 	upload_leave_document,
 )
 from hrms.hr.doctype.leave_application.test_leave_application import make_allocation_record
@@ -30,14 +31,15 @@ HR = "lr.hr@example.com"
 SICK = "_Test LR Sick Leave"
 
 
-def make_photo():
+def make_photo(file_format="PNG"):
 	import io
 
 	from PIL import Image
 
 	content = io.BytesIO()
-	Image.new("RGB", (40, 30), "white").save(content, format="PNG")
-	return "data:image/png;base64," + base64.b64encode(content.getvalue()).decode()
+	Image.new("RGB", (40, 30), "white").save(content, format=file_format)
+	mime = "application/pdf" if file_format == "PDF" else "image/png"
+	return f"data:{mime};base64," + base64.b64encode(content.getvalue()).decode()
 
 
 PHOTO = make_photo()
@@ -151,6 +153,30 @@ class TestLeaveRequestRules(HRMSTestSuite):
 		self.assertNotIn(application.name, dashboard(STAFF, "mine"))
 		self.assertNotIn(application.name, dashboard(APPROVER, "to_review"))
 		self.assertNotIn(application.name, dashboard(HR, "hr"))
+
+	def test_wrong_document_can_be_removed_while_waiting(self):
+		application = apply_for_leave(self.employee, SICK)
+		wrong = as_user(STAFF, upload_leave_document, application.name, "wrong.png", PHOTO)
+		pdf = make_photo("PDF")
+		right = as_user(STAFF, upload_leave_document, application.name, "note.pdf", pdf)
+
+		# the approver can't, the employee can while it waits; the reminder comes back without any file
+		self.assertRaises(frappe.PermissionError, as_user, APPROVER, remove_leave_document, wrong["name"])
+		as_user(STAFF, remove_leave_document, wrong["name"])
+		self.assertFalse(frappe.db.exists("File", wrong["name"]))
+		self.assertTrue(
+			frappe.db.exists(
+				"Comment",
+				{"reference_name": application.name, "comment_type": "Attachment Removed"},
+			)
+		)
+
+		# once decided: the employee only adds; HR may still remove
+		as_user(APPROVER, decide_leave_application, application.name, "Approved")
+		self.assertRaises(frappe.PermissionError, as_user, STAFF, remove_leave_document, right["name"])
+		as_user(STAFF, upload_leave_document, application.name, "page-2.png", PHOTO)
+		as_user(HR, remove_leave_document, right["name"])
+		self.assertFalse(frappe.db.exists("File", right["name"]))
 
 	def test_document_leave_without_quota_is_for_everyone(self):
 		open_sick = "_Test LR Open Sick Leave"

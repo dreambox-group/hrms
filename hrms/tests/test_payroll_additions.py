@@ -115,3 +115,57 @@ class TestPayrollAdditions(IntegrationTestCase):
 		some = found[0]
 		typed = [r[0] for r in get_salary_component("Salary Component", some.upper(), "name", 0, 50, filters)]
 		self.assertIn(some, typed)
+
+	def test_overwrite_of_zero_waives_a_structure_deduction(self):
+		# owner, 8 Dec 2026: HR's fallback for an unusual month is an Additional Salary with Overwrite on the
+		# Late Penalty or Unpaid Leave component; 0 must take no cut, even with Remove if Zero Valued ticked
+		from hrms.payroll.doctype.payroll_entry.payroll_entry import get_start_end_dates
+		from hrms.payroll.doctype.payroll_entry.test_payroll_entry import setup_salary_structure
+
+		company = frappe.get_doc("Company", "_Test Company")
+		employee = make_employee("pa.waive@example.com", company=company.name)
+		setup_salary_structure(employee, company)
+		before = frappe.db.get_value("Salary Component", "Professional Tax", "remove_if_zero_valued")
+		frappe.db.set_value("Salary Component", "Professional Tax", "remove_if_zero_valued", 1)
+		self.addCleanup(
+			frappe.db.set_value, "Salary Component", "Professional Tax", "remove_if_zero_valued", before
+		)
+		dates = get_start_end_dates("Monthly", frappe.utils.nowdate())
+
+		def deductions():
+			slip = frappe.get_doc(
+				{
+					"doctype": "Salary Slip",
+					"employee": employee,
+					"company": company.name,
+					"payroll_frequency": "Monthly",
+					"start_date": dates.start_date,
+					"end_date": dates.end_date,
+					"posting_date": dates.end_date,
+				}
+			)
+			slip.run_method("validate")
+			return {d.salary_component: d.amount for d in slip.deductions}
+
+		self.assertTrue(deductions().get("Professional Tax"))
+
+		def overwrite(amount):
+			return frappe.get_doc(
+				{
+					"doctype": "Additional Salary",
+					"employee": employee,
+					"company": company.name,
+					"salary_component": "Professional Tax",
+					"amount": amount,
+					"payroll_date": dates.start_date,
+					"overwrite_salary_structure_amount": 1,
+					"currency": company.default_currency,
+				}
+			).submit()
+
+		waiver = overwrite(0)
+		self.assertNotIn("Professional Tax", deductions())
+
+		waiver.cancel()
+		overwrite(50)
+		self.assertEqual(deductions().get("Professional Tax"), 50)

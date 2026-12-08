@@ -59,7 +59,7 @@
 		"Attendance Request": list(
 			__("Attendance Requests"),
 			__(
-				"Days counted as Work From Home or On Duty. Drea HR makes one when someone checks in outside the office on an office day, for their supervisors to decide that day (Status); HR makes the others, for days with no check-in at all.",
+				"Days counted as Work From Home or On Duty. Drea HR makes one when someone checks in outside the office on an office day, for their supervisors to decide by the end of the pay period, the 18th (Status); HR makes the others, for days with no check-in at all.",
 			),
 			{
 				add: [
@@ -192,7 +192,7 @@
 					"outside_office_reason",
 					__("Reason"),
 					__(
-						"Meeting di Luar, Tugas di Luar or WFH, with an optional note. The supervisors decide that day: declined counts as late.",
+						"Meeting di Luar, Tugas di Luar or WFH, with an optional note. The supervisors decide by the end of the pay period (the 18th): declined counts as late; accepted stays late only after the late mark.",
 					),
 				],
 				// the photo itself (selfie_preview); the file field is hidden since 7 Dec 2026
@@ -262,7 +262,7 @@
 					"status",
 					__("Status"),
 					__(
-						"Check-ins outside the office only: the supervisors' decision. Accepted counts as present, declined as late; not decided that day counts as present.",
+						"Check-ins outside the office only: the supervisors' decision. Accepted counts as present (still late after the late mark), declined as late; not decided by the end of the pay period counts as accepted.",
 					),
 				],
 			],

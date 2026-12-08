@@ -100,6 +100,8 @@ const props = defineProps({
 	leaveApplication: { type: String, default: "" },
 	cutiPengganti: { type: String, default: "" },
 	attendanceRequest: { type: String, default: "" },
+	// an outside-office check-in that was already after the late mark: accepting leaves it late
+	late: { type: Boolean, default: false },
 	fullWidth: { type: Boolean, default: false },
 })
 const emit = defineEmits(["decided"])
@@ -134,7 +136,9 @@ function doneText(status) {
 	if (status === "Open") return __("Your decision was saved. The request is still waiting for other approvers.")
 	if (props.attendanceRequest)
 		return status === "Approved"
-			? __("Accepted: the day counts as present.")
+			? props.late
+				? __("Accepted: the day counts as present, and still late (checked in after the late mark).")
+				: __("Accepted: the day counts as present, on time.")
 			: __("Declined: the day counts as late.")
 	if (props.cutiPengganti) return __("The overtime submission is now {0}.", [__(status)])
 	return __("The leave request is now {0}.", [__(status)])

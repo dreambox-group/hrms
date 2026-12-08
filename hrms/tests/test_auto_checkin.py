@@ -36,6 +36,13 @@ class TestAutoCheckin(HRMSTestSuite):
 					"holidays": [{"holiday_date": self.holiday, "description": "Test holiday"}],
 				}
 			).insert()
+		# the list stays from an earlier run: make sure tomorrow is its holiday and today is inside it
+		holidays = frappe.get_doc("Holiday List", HOLIDAYS)
+		holidays.from_date = min(getdate(holidays.from_date), add_days(self.day, -30))
+		holidays.to_date = max(getdate(holidays.to_date), add_days(self.day, 30))
+		if self.holiday not in {getdate(h.holiday_date) for h in holidays.holidays}:
+			holidays.append("holidays", {"holiday_date": self.holiday, "description": "Test holiday"})
+		holidays.save()
 		self.shift = setup_shift_type(
 			shift_type="_Test Auto Checkin Shift", start_time="08:30:00", end_time="17:30:00"
 		)

@@ -83,3 +83,4 @@ hrms.patches.v16_0.user_permissions_hide_team
 hrms.patches.v16_0.hr_manager_exports_salary_slips
 hrms.patches.v16_0.attendance_cuts_follow_auto_attend
 hrms.patches.v16_0.selfies_kept_90_days
+hrms.patches.v16_0.drea_salary_slip_default_print

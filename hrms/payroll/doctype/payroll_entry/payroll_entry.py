@@ -41,24 +41,27 @@ from hrms.utils.holiday_list import (
 
 class PayrollEntry(Document):
 	def set_slip_net_pay(self):
-		"""Each employee row's Net Pay column: the take-home on their slip from this entry (owner,
-		24 Nov 2026). Read when the entry is opened, so it follows the slips as they are now."""
+		"""Each employee row's Net Pay, Late, Absent, Unpaid Leave and Slip columns: from their slip from this
+		entry (owner, 24 Nov and 8 Dec 2026). Read when the entry is opened, so it follows the slips as
+		they are now."""
 		if not self.employees or self.is_new() or not frappe.has_permission("Salary Slip", "read"):
 			return
-		# before the slips are made, the column keeps the estimate from estimate_net_pay
+		# before the slips are made, the columns keep the estimate from estimate_net_pay
 		if self.docstatus == 0 and not cint(self.salary_slips_created):
 			return
 		# get_list: someone who may open the entry but not every slip sees only the slips they may
-		net_pay = dict(
-			frappe.get_list(
+		slips = {
+			slip.employee: slip
+			for slip in frappe.get_list(
 				"Salary Slip",
 				filters={"payroll_entry": self.name, "docstatus": ["!=", 2]},
-				fields=["employee", "net_pay"],
-				as_list=True,
+				fields=["name", "employee", "net_pay", "late_entry_days", "absent_days", "leave_without_pay"],
 			)
-		)
+		}
 		for row in self.employees:
-			row.net_pay = net_pay.get(row.employee)
+			slip = slips.get(row.employee)
+			set_row_from_slip(row, slip)
+			row.salary_slip = slip.name if slip else None
 
 	def onload(self):
 		self.set_slip_net_pay()
@@ -275,6 +278,8 @@ class PayrollEntry(Document):
 				error_msg += "<br>" + _("End date: {0}").format(frappe.bold(self.end_date))
 			frappe.throw(error_msg, title=_("No employees found"))
 
+		# Drea: grouped by department, so HR can read (and screenshot) one department at a time
+		employees.sort(key=lambda e: ((e.get("department") or "").lower(), e.get("employee") or ""))
 		self.set("employees", employees)
 		self.number_of_employees = len(self.employees)
 		self.update_employees_with_withheld_salaries()
@@ -322,10 +327,10 @@ class PayrollEntry(Document):
 			frappe.db.savepoint("estimate_net_pay")
 			try:
 				slip.run_method("validate")
-				row.net_pay = slip.net_pay
+				set_row_from_slip(row, slip)
 			except Exception:
 				# the slip itself will say what is wrong when it is made
-				row.net_pay = None
+				set_row_from_slip(row, None)
 			finally:
 				frappe.db.rollback(save_point="estimate_net_pay")
 		frappe.clear_messages()
@@ -1785,6 +1790,65 @@ def log_payroll_failure(process, payroll_entry, error):
 	payroll_entry.db_set({"error_message": error_message, "status": "Failed"})
 
 
+def set_row_from_slip(row, slip) -> None:
+	"""An employee row's Net Pay, Late, Absent and Unpaid Leave from a salary slip (saved, or worked out
+	but not saved); all empty without one."""
+	row.net_pay = slip.net_pay if slip else None
+	row.late_days = cint(slip.late_entry_days) if slip else None
+	row.absent_days = flt(slip.absent_days) if slip else None
+	row.unpaid_days = flt(slip.leave_without_pay) if slip else None
+
+
+@frappe.whitelist()
+def get_counted_records(payroll_entry: str, employee: str, kind: str) -> dict:
+	"""The records behind a row's Late, Absent or Unpaid number on a Payroll Entry (owner's UAT,
+	8 Dec 2026), picked the way the salary slip counts them: late check-ins and absences in Attendance;
+	unpaid leave as its Leave Applications, or its Attendance when a day has none."""
+	if kind not in ("late", "absent", "unpaid"):
+		frappe.throw(_("Unknown kind of day: {0}").format(kind))
+	pe = frappe.get_doc("Payroll Entry", payroll_entry)
+	pe.check_permission("read")
+	frappe.has_permission("Attendance", "read", throw=True)
+
+	Attendance = frappe.qb.DocType("Attendance")
+	query = (
+		frappe.qb.from_(Attendance)
+		.select(Attendance.name, Attendance.leave_application)
+		.where(
+			(Attendance.employee == employee)
+			& (Attendance.docstatus == 1)
+			& (Attendance.attendance_date.between(pe.start_date, pe.end_date))
+		)
+		.orderby(Attendance.attendance_date)
+	)
+	if kind == "late":
+		# as SalarySlip.set_late_entry_days
+		query = query.where(
+			(Attendance.late_entry == 1) & (Attendance.status.isin(["Present", "Half Day", "Work From Home"]))
+		)
+	elif kind == "absent":
+		# as SalarySlip: Absent days, and Half Days whose other half was absent
+		query = query.where(
+			(Attendance.status == "Absent")
+			| ((Attendance.status == "Half Day") & (Attendance.half_day_status == "Absent"))
+		)
+	else:
+		unpaid_types = frappe.get_all("Leave Type", or_filters={"is_lwp": 1, "is_ppl": 1}, pluck="name") or [
+			""
+		]
+		query = query.where(
+			(Attendance.status.isin(["On Leave", "Half Day"])) & (Attendance.leave_type.isin(unpaid_types))
+		)
+	rows = query.run(as_dict=True)
+
+	if kind == "unpaid" and rows and all(row.leave_application for row in rows):
+		return {
+			"doctype": "Leave Application",
+			"names": list(dict.fromkeys(row.leave_application for row in rows)),
+		}
+	return {"doctype": "Attendance", "names": [row.name for row in rows]}
+
+
 def estimate_net_pay(payroll_entry: str) -> None:
 	"""Background job (PayrollEntry.on_update): fills the draft's empty Net Pay cells, then tells the open
 	form to reload. A few passes, in case HR fetched the people again while it ran."""
@@ -1801,7 +1865,15 @@ def estimate_net_pay(payroll_entry: str) -> None:
 			tried.add(row.name)
 			if row.net_pay and frappe.db.exists("Payroll Employee Detail", row.name):
 				frappe.db.set_value(
-					"Payroll Employee Detail", row.name, "net_pay", row.net_pay, update_modified=False
+					"Payroll Employee Detail",
+					row.name,
+					{
+						"net_pay": row.net_pay,
+						"late_days": row.late_days,
+						"absent_days": row.absent_days,
+						"unpaid_days": row.unpaid_days,
+					},
+					update_modified=False,
 				)
 		if not frappe.flags.in_test:
 			frappe.db.commit()

@@ -286,12 +286,20 @@
 				__("Employees"),
 				fin
 					? __(
-							"Filled in by itself once the company and the month are set: everyone in the company with a salary structure assignment for the month who has no slip yet. Every department paid must have a division in Drea Finance Settings. <b>Net Pay</b> is each person's take-home: an estimate within a minute, the final figure once the slips are made. Check it before going on.",
+							"Filled in by itself once the company and the month are set: everyone in the company with a salary structure assignment for the month who has no slip yet, grouped by department. Every department paid must have a division in Drea Finance Settings. <b>Late</b>, <b>Absent</b>, <b>Unpaid</b> (leave without pay) and <b>Net Pay</b> (take-home) are an estimate within a minute, the final figures once the slips are made. Click a day count to see the attendance or leave the slip counted; <b>Open</b> opens the person's slip. Type in the boxes under the headings to filter. Check it before going on.",
 					  )
 					: __(
-							"Filled in by itself once the company and the month are set: everyone in the company with a salary structure assignment for the month who has no slip yet. <b>Net Pay</b> is each person's take-home: an estimate within a minute, the final figure once the slips are made. Check it before going on.",
+							"Filled in by itself once the company and the month are set: everyone in the company with a salary structure assignment for the month who has no slip yet, grouped by department. <b>Late</b>, <b>Absent</b>, <b>Unpaid</b> (leave without pay) and <b>Net Pay</b> (take-home) are an estimate within a minute, the final figures once the slips are made. Click a day count to see the attendance or leave the slip counted; <b>Open</b> opens the person's slip. Type in the boxes under the headings to filter. Check it before going on.",
 					  ),
 			),
+			(frm.doc.employees || []).length &&
+				step(
+					field(frm, "department_totals"),
+					__("Department totals"),
+					__(
+						"People, late days, absent days, unpaid leave days and take-home per department. Click a department to show only its people in the table, ready for a screenshot to its leader; <b>Show everyone</b> brings the rest back.",
+					),
+				),
 			step(
 				field(frm, "cost_center"),
 				__("Accounting"),
@@ -316,7 +324,7 @@
 					null,
 					__("Check the slips"),
 					__(
-						"Open the Connections tab, Salary Slip: check gross, deductions and take-home for each person. Fix a wrong one at its source (assignment, Additional Salary) before going on.",
+						"Check each person in the employee table: <b>Open</b> shows their slip with gross, deductions and take-home. Fix a wrong one at its source (assignment, Additional Salary) before going on.",
 					),
 				),
 			submitted &&
@@ -326,7 +334,7 @@
 					__("Submit Salary Slip"),
 					fin
 						? __(
-								"Submits every slip and makes the accrual journal here. With <b>Send Payroll Totals</b> on in Drea Finance Settings, the totals go to Drea Finance within a minute.",
+								"Submits every slip and makes the accrual journal here. With <b>Send Payroll Totals</b> on in Drea Finance Settings, the totals go to Drea Finance within a minute. Slips can't be submitted one by one on their own page: they would miss both.",
 						  )
 						: __("Submits every slip and makes the accrual journal here."),
 				),
@@ -514,7 +522,7 @@
 					"overwrite_salary_structure_amount",
 					__("Overwrite Salary Structure Amount"),
 					__(
-						"Ticked: replaces the structure's amount for that component this month. Unticked: adds to it.",
+						"Ticked: replaces the structure's amount for that component this month. Unticked: adds to it. To change a month's <b>Late Penalty</b> or <b>Unpaid Leave</b> cut in an unusual case, pick that component, tick this and enter the cut to take: 0 takes none.",
 					),
 				],
 			],
@@ -536,7 +544,9 @@
 				[
 					"payroll_entry",
 					__("Payroll Entry"),
-					__("The run that made it. Changes are made there, not here."),
+					__(
+						"The run that made it. Changes are made there, not here, and the slip is submitted there with <b>Submit Salary Slip</b>, together with the others: that sends the payroll to Drea Finance.",
+					),
 				],
 				[
 					"payment_days",

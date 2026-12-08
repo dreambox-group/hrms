@@ -33,6 +33,7 @@
   "number_of_employees",
   "section_break_24",
   "employees",
+  "department_totals",
   "section_break_26",
   "validate_attendance",
   "attendance_detail_html",
@@ -107,6 +108,11 @@
    "fieldname": "employees",
    "fieldtype": "Table",
    "options": "Payroll Employee Detail"
+  },
+  {
+   "fieldname": "department_totals",
+   "fieldtype": "HTML",
+   "label": "Department Totals"
   },
   {
    "default": "0",
@@ -341,7 +347,7 @@
    "link_fieldname": "payroll_entry"
   }
  ],
- "modified": "2026-12-03 12:00:00.000000",
+ "modified": "2026-12-08 16:00:00.000000",
  "modified_by": "Administrator",
  "module": "Payroll",
  "name": "Payroll Entry",

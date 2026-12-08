@@ -111,6 +111,103 @@ class TestPayrollEntry(HRMSTestSuite):
 		)
 		self.assertEqual(flt(estimate, 2), flt(slip_net_pay, 2))
 
+	def test_employee_table_by_department_with_slip_columns(self):
+		# Drea, owner's UAT 8 Dec 2026: rows grouped by department; Late, Absent / Unpaid, Net Pay and the
+		# slip itself come from each person's slip once it is made
+		company = frappe.get_doc("Company", "_Test Company")
+		create_department("Zeta Dept")
+		create_department("Alpha Dept")
+		zeta = make_employee("test_dept_zeta@payroll.com", company=company.name, department="Zeta Dept - _TC")
+		alpha = make_employee(
+			"test_dept_alpha@payroll.com", company=company.name, department="Alpha Dept - _TC"
+		)
+		setup_salary_structure(zeta, company)
+		setup_salary_structure(alpha, company)
+
+		dates = get_start_end_dates("Monthly", nowdate())
+		payroll_entry = get_payroll_entry(
+			start_date=dates.start_date,
+			end_date=dates.end_date,
+			payable_account=company.default_payroll_payable_account,
+			currency=company.default_currency,
+			company=company.name,
+			cost_center="Main - _TC",
+		)
+		order = [row.employee for row in payroll_entry.employees]
+		self.assertLess(order.index(alpha), order.index(zeta))
+		departments = [row.department or "" for row in payroll_entry.employees]
+		self.assertEqual(departments, sorted(departments, key=str.lower))
+
+		payroll_entry.submit()
+		payroll_entry = frappe.get_doc("Payroll Entry", payroll_entry.name)
+		payroll_entry.run_method("onload")
+		row = next(row for row in payroll_entry.employees if row.employee == alpha)
+		slip = frappe.get_doc("Salary Slip", {"payroll_entry": payroll_entry.name, "employee": alpha})
+		self.assertEqual(row.salary_slip, slip.name)
+		self.assertEqual(flt(row.net_pay, 2), flt(slip.net_pay, 2))
+		self.assertEqual(row.late_days, slip.late_entry_days)
+		self.assertEqual(flt(row.absent_days), flt(slip.absent_days))
+		self.assertEqual(flt(row.unpaid_days), flt(slip.leave_without_pay))
+
+	def test_counted_records_behind_late_and_absent(self):
+		# Drea, owner's UAT 8 Dec 2026: a Late or Absent number opens the records the slip counted
+		from hrms.payroll.doctype.payroll_entry.payroll_entry import get_counted_records
+
+		company = frappe.get_doc("Company", "_Test Company")
+		employee = make_employee("test_counted_days@payroll.com", company=company.name)
+		setup_salary_structure(employee, company)
+		dates = get_start_end_dates("Monthly", nowdate())
+		day = getdate(dates.start_date)
+		mark_attendance(employee, day, "Absent", ignore_validate=True)
+		mark_attendance(employee, add_days(day, 1), "Present", ignore_validate=True, late_entry=True)
+		mark_attendance(
+			employee, add_days(day, 2), "Half Day", ignore_validate=True, half_day_status="Absent"
+		)
+		mark_attendance(
+			employee, add_days(day, 3), "Half Day", ignore_validate=True, half_day_status="Present"
+		)
+		payroll_entry = get_payroll_entry(
+			start_date=dates.start_date,
+			end_date=dates.end_date,
+			payable_account=company.default_payroll_payable_account,
+			currency=company.default_currency,
+			company=company.name,
+			cost_center="Main - _TC",
+		)
+
+		def dates_of(kind):
+			found = get_counted_records(payroll_entry.name, employee, kind)
+			self.assertEqual(found["doctype"], "Attendance")
+			return [frappe.db.get_value("Attendance", n, "attendance_date") for n in found["names"]]
+
+		self.assertEqual(dates_of("late"), [add_days(day, 1)])
+		self.assertEqual(dates_of("absent"), [day, add_days(day, 2)])
+		self.assertEqual(dates_of("unpaid"), [])
+
+	def test_slip_of_a_payroll_entry_is_submitted_from_the_entry(self):
+		# Drea, owner's UAT 8 Dec 2026: a slip submitted on its own page skipped the accrual journal and
+		# Drea Finance; it must go through the entry's Submit Salary Slip
+		company = frappe.get_doc("Company", "_Test Company")
+		employee = make_employee("test_slip_from_entry@payroll.com", company=company.name)
+		setup_salary_structure(employee, company)
+
+		dates = get_start_end_dates("Monthly", nowdate())
+		payroll_entry = get_payroll_entry(
+			start_date=dates.start_date,
+			end_date=dates.end_date,
+			payable_account=company.default_payroll_payable_account,
+			currency=company.default_currency,
+			company=company.name,
+			cost_center="Main - _TC",
+		)
+		payroll_entry.submit()
+		slip = frappe.get_doc("Salary Slip", {"payroll_entry": payroll_entry.name, "employee": employee})
+		self.assertRaises(frappe.ValidationError, slip.submit)
+
+		payroll_entry.submit_salary_slips()
+		self.assertEqual(frappe.db.get_value("Salary Slip", slip.name, "docstatus"), 1)
+		self.assertTrue(frappe.db.get_value("Payroll Entry", payroll_entry.name, "salary_slips_submitted"))
+
 	def test_multi_currency_payroll_entry(self):
 		company = frappe.get_doc("Company", "_Test Company")
 		create_department("Accounts")

@@ -805,8 +805,9 @@ def get_attachments(dt: str, dn: str):
 	frappe.has_permission(dt, "read", dn, throw=True)
 	return frappe.get_list(
 		"File",
-		fields=["name", "file_name", "file_url", "is_private"],
+		fields=["name", "file_name", "file_url", "is_private", "owner"],
 		filters={"attached_to_name": str(dn), "attached_to_doctype": dt},
+		order_by="creation",
 	)
 
 
