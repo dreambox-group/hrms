@@ -184,3 +184,10 @@ class TestDreaSalarySlipPrint(IntegrationTestCase):
 		)
 		html = frappe.render_template(open(TEMPLATE).read(), {"doc": slip})
 		self.assertNotIn("Paid by the company", html)
+
+	def test_default_print_format(self):
+		# owner's UAT, 8 Dec 2026: the printer icon and Drea One's Download open this layout, not Standard
+		from hrms.patches.v16_0.drea_salary_slip_default_print import execute
+
+		execute()
+		self.assertEqual(frappe.get_meta("Salary Slip").default_print_format, "Drea Salary Slip")

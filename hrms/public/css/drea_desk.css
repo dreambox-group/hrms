@@ -1169,3 +1169,59 @@ a.text-primary,
 		transform: none;
 	}
 }
+
+/* Payroll Entry: Department totals under the employee table (owner's UAT, 8 Dec 2026) */
+.drea-dept-totals {
+	margin-top: var(--margin-md, 12px);
+	border: 1px solid var(--drea-border);
+	border-radius: 8px;
+	background: var(--drea-surface);
+	overflow: hidden;
+}
+.drea-dept-totals .drea-dept-head {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px 12px;
+	align-items: baseline;
+	justify-content: space-between;
+	padding: 10px 12px;
+	border-bottom: 1px solid var(--drea-row-line);
+}
+.drea-dept-totals .drea-dept-title {
+	font-weight: 600;
+	color: var(--drea-text);
+}
+.drea-dept-totals .drea-dept-all {
+	color: var(--drea-link);
+	cursor: pointer;
+}
+.drea-dept-totals table {
+	margin: 0;
+	font-variant-numeric: tabular-nums;
+}
+.drea-dept-totals th {
+	color: var(--drea-text-2);
+	font-weight: 500;
+	border-top: none;
+}
+.drea-dept-totals th,
+.drea-dept-totals td {
+	padding: 6px 12px;
+}
+.drea-dept-totals .drea-dept-row[data-department] {
+	cursor: pointer;
+}
+.drea-dept-totals .drea-dept-shown td {
+	background: var(--drea-selected);
+}
+.drea-dept-totals .drea-dept-total td {
+	font-weight: 600;
+	border-top: 1px solid var(--drea-border);
+}
+/* Payroll Entry: Late, Absent and Unpaid Leave numbers open the records behind them */
+a.drea-day-link {
+	color: var(--drea-link);
+	cursor: pointer;
+	text-decoration: underline;
+	text-underline-offset: 2px;
+}

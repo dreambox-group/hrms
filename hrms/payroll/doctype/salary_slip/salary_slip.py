@@ -183,6 +183,27 @@ class SalarySlip(TransactionBase):
 	def on_update(self):
 		self.publish_update()
 
+	def before_submit(self):
+		self.validate_submitted_with_payroll_entry()
+
+	def validate_submitted_with_payroll_entry(self):
+		"""Drea (owner's UAT, 8 Dec 2026): a slip made by a Payroll Entry is submitted from that entry
+		(Submit Salary Slip), all together: that also makes the accrual journal and sends the payroll to
+		Drea Finance. Submitted here on its own page, it was skipped by both. Once the entry's slips are
+		submitted, a corrected (amended) slip may be submitted here; Send Payroll then sends the new figures."""
+		if not self.payroll_entry or frappe.flags.via_payroll_entry or frappe.flags.in_patch:
+			return
+		docstatus, slips_submitted = frappe.db.get_value(
+			"Payroll Entry", self.payroll_entry, ["docstatus", "salary_slips_submitted"]
+		) or (None, None)
+		if docstatus == 1 and not cint(slips_submitted):
+			frappe.throw(
+				_(
+					"This slip belongs to Payroll Entry {0}. Submit it there with <b>Submit Salary Slip</b>, together with the other slips: that also books them and sends the payroll to Drea Finance."
+				).format(get_link_to_form("Payroll Entry", self.payroll_entry)),
+				title=_("Submit from the Payroll Entry"),
+			)
+
 	def on_submit(self):
 		if self.net_pay < 0:
 			frappe.throw(_("Net Pay cannot be less than 0"))
@@ -1579,6 +1600,17 @@ class SalarySlip(TransactionBase):
 				"Salary Component", additional_salary.component, "remove_if_zero_valued"
 			)
 			if flt(additional_salary.amount) == 0 and remove_if_zero_valued:
+				if additional_salary.overwrite:
+					# Drea (owner, 8 Dec 2026): an Overwrite of 0 waives the structure's amount this month,
+					# for example a late penalty or an unpaid-leave cut HR decided not to take
+					self.set(
+						component_type,
+						[
+							d
+							for d in self.get(component_type)
+							if d.salary_component != additional_salary.component or d.additional_salary
+						],
+					)
 				continue
 			self.update_component_row(
 				component_data,

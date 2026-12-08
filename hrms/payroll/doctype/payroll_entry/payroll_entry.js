@@ -5,6 +5,38 @@ var in_progress = false;
 
 frappe.provide("erpnext.accounts.dimensions");
 
+// Drea (owner's UAT, 8 Dec 2026): the employee table's Slip column shows "Open" instead of the slip's long
+// name; it still opens the slip
+frappe.form.link_formatters["Salary Slip"] = function (value, doc) {
+	return doc && doc.doctype === "Payroll Employee Detail" && value ? __("Open") : value;
+};
+
+// Drea (owner's UAT, 8 Dec 2026): Late, Absent and Unpaid Leave are links to the attendance or leave
+// behind them (drea_open_days); 0 stays plain
+const drea_day_formatter = (kind) => (value, df, options) => {
+	const days = flt(value);
+	const text = format_number(days, null, days % 1 ? 1 : 0);
+	if (!days || (options && (options.for_print || options.only_value))) {
+		return frappe.form.formatters._right(value == null ? "" : text, options);
+	}
+	return frappe.form.formatters._right(
+		`<a class="drea-day-link" data-kind="${kind}" title="${__("Show the records behind it")}">${text}</a>`,
+		options,
+	);
+};
+frappe.ui.form.on("Payroll Entry", {
+	setup() {
+		[
+			["late_days", "late"],
+			["absent_days", "absent"],
+			["unpaid_days", "unpaid"],
+		].forEach(([fieldname, kind]) => {
+			const df = frappe.meta.get_docfield("Payroll Employee Detail", fieldname);
+			if (df) df.formatter = drea_day_formatter(kind);
+		});
+	},
+});
+
 frappe.ui.form.on("Payroll Entry", {
 	onload: function (frm) {
 		frm.ignore_doctypes_on_cancel_all = ["Salary Slip", "Journal Entry"];
@@ -131,6 +163,27 @@ frappe.ui.form.on("Payroll Entry", {
 		// the payroll tutorial (public/js/hr_tours.js), after the buttons above are rebuilt
 		if (window.hrms_payroll_tour) window.hrms_payroll_tour.add_button(frm);
 
+		// Drea: after Create Salary Slips the entry says Submitted, but the slips are still drafts (owner's
+		// UAT, 8 Dec 2026: the list's Submit then answered only "Cannot submit")
+		if (
+			frm.doc.docstatus === 1 &&
+			cint(frm.doc.salary_slips_created) &&
+			!cint(frm.doc.salary_slips_submitted) &&
+			!frm.doc.__onload?.submitted_ss &&
+			!["Queued", "Failed"].includes(frm.doc.status)
+		) {
+			frm.dashboard.set_headline(
+				frappe.boot.drea_finance_enabled
+					? __(
+							"The salary slips are made, as drafts. Check them in the table below, then press <b>Submit Salary Slip</b>: it submits every slip at once and sends the payroll to Drea Finance. A slip submitted on its own page is not sent.",
+					  )
+					: __(
+							"The salary slips are made, as drafts. Check them in the table below, then press <b>Submit Salary Slip</b>: it submits every slip at once.",
+					  ),
+				"orange",
+			);
+		}
+
 		if (frm.doc.status == "Failed" && frm.doc.error_message) {
 			const issue = `<a id="jump_to_error" style="text-decoration: underline;">issue</a>`;
 			let process = cint(frm.doc.salary_slips_created) ? "submission" : "creation";
@@ -167,6 +220,29 @@ frappe.ui.form.on("Payroll Entry", {
 		});
 
 		const grid = frm.fields_dict.employees.grid;
+		// the read-only table opens the row editor on any click; Open (Slip column) opens the slip instead
+		const table = grid.wrapper && grid.wrapper[0];
+		if (table && !table.dataset.dreaSlipLinks) {
+			table.dataset.dreaSlipLinks = 1;
+			table.addEventListener(
+				"click",
+				(e) => {
+					const a =
+						e.target.closest &&
+						e.target.closest('a[data-doctype="Salary Slip"], a.drea-day-link');
+					if (!a || !a.closest(".grid-body")) return;
+					e.stopPropagation();
+					e.preventDefault();
+					if (a.classList.contains("drea-day-link")) {
+						const name = a.closest(".grid-row")?.dataset.name;
+						const row = (frm.doc.employees || []).find((r) => r.name === name);
+						if (row) frm.events.drea_open_days(frm, row, a.dataset.kind);
+					} else if (e.metaKey || e.ctrlKey) window.open(a.href, "_blank");
+					else frappe.set_route("Form", "Salary Slip", a.dataset.name);
+				},
+				true,
+			);
+		}
 		frm.set_df_property("employees", "cannot_add_rows", 1);
 		grid.update_docfield_property("is_salary_withheld", "hidden", 1);
 		grid.update_docfield_property("employee", "read_only", 1);
@@ -189,6 +265,137 @@ frappe.ui.form.on("Payroll Entry", {
 		}
 		frm.set_df_property("employees", "description", description);
 		grid.refresh();
+		frm.events.drea_department_totals(frm);
+	},
+
+	// Drea (owner's UAT, 8 Dec 2026): a Late, Absent or Unpaid number opens the records the slip counted,
+	// for this person and this pay period (get_counted_records)
+	drea_open_days: async function (frm, row, kind) {
+		const found = await frappe.xcall(
+			"hrms.payroll.doctype.payroll_entry.payroll_entry.get_counted_records",
+			{ payroll_entry: frm.doc.name, employee: row.employee, kind },
+		);
+		if (!found.names.length) {
+			// the slip's figure is from when it was made; the records changed since
+			return frappe.msgprint(
+				__(
+					"No records found now. They changed after this figure was worked out: open the slip and save it to count again.",
+				),
+			);
+		}
+		frappe.route_options = { name: ["in", found.names] };
+		frappe.set_route("List", found.doctype);
+	},
+
+	// Drea (owner's UAT, 8 Dec 2026): HR sends each department leader their department's pay. The box
+	// under the table adds up each department; a click shows only that department in the table, ready
+	// for a screenshot.
+	drea_department_totals: function (frm) {
+		const field = frm.fields_dict.department_totals;
+		if (!field) return;
+		const rows = frm.doc.employees || [];
+		frm.toggle_display("department_totals", !frm.is_new() && rows.length > 0);
+		if (frm.is_new() || !rows.length) return field.$wrapper.empty();
+
+		if (frm._drea_abbr === undefined && frm.doc.company) {
+			frm._drea_abbr = null;
+			frappe.db.get_value("Company", frm.doc.company, "abbr").then((r) => {
+				frm._drea_abbr = r.message?.abbr || "";
+				frm.events.drea_department_totals(frm);
+			});
+		}
+		const suffix = frm._drea_abbr ? ` - ${frm._drea_abbr}` : null;
+		const label = (department) => {
+			if (!department) return __("No department");
+			return suffix && department.endsWith(suffix)
+				? department.slice(0, -suffix.length)
+				: department;
+		};
+
+		// before the slips: people whose estimate isn't ready yet; after: people without a slip
+		const made = cint(frm.doc.salary_slips_created);
+		const missing = (row) => (made ? !row.salary_slip : !row.net_pay);
+		const missing_label = made ? __("{0} without a slip") : __("{0} to go");
+		const groups = new Map();
+		const add = (key, row) => {
+			const g = groups.get(key) || {
+				people: 0,
+				late: 0,
+				absent: 0,
+				unpaid: 0,
+				pay: 0,
+				waiting: 0,
+			};
+			g.people += 1;
+			g.late += cint(row.late_days);
+			g.absent += flt(row.absent_days);
+			g.unpaid += flt(row.unpaid_days);
+			g.pay += flt(row.net_pay);
+			if (missing(row)) g.waiting += 1;
+			groups.set(key, g);
+		};
+		rows.forEach((row) => add(row.department || "", row));
+		const total = { people: 0, late: 0, absent: 0, unpaid: 0, pay: 0, waiting: 0 };
+		groups.forEach((g) => Object.keys(total).forEach((k) => (total[k] += g[k])));
+
+		const grid = frm.fields_dict.employees.grid;
+		const shown = grid.filter?.department?.value ?? null;
+		const money = (value) => format_currency(value, frm.doc.currency, 0);
+		const days = (value) => (value ? format_number(value, null, value % 1 ? 1 : 0) : "–");
+		const keys = [...groups.keys()].sort((a, b) => label(a).localeCompare(label(b)));
+		const line = (key, g, is_total) => `
+			<tr class="${is_total ? "drea-dept-total" : "drea-dept-row"}${!is_total && key === shown ? " drea-dept-shown" : ""}"
+				${!is_total && key ? `data-department="${frappe.utils.escape_html(key)}"` : ""}>
+				<td>${is_total ? __("All departments") : frappe.utils.escape_html(label(key))}</td>
+				<td class="text-right">${g.people}</td>
+				<td class="text-right">${days(g.late)}</td>
+				<td class="text-right">${days(g.absent)}</td>
+				<td class="text-right">${days(g.unpaid)}</td>
+				<td class="text-right">${money(g.pay)}${g.waiting ? ` <span class="text-muted">(${missing_label.replace("{0}", g.waiting)})</span>` : ""}</td>
+			</tr>`;
+
+		field.$wrapper.html(`
+			<div class="drea-dept-totals">
+				<div class="drea-dept-head">
+					<span class="drea-dept-title">${__("Department totals")}</span>
+					<span class="text-muted small">${
+						shown !== null
+							? __("The table shows {0} only.", [frappe.utils.escape_html(label(shown))]) +
+							  ` <a class="drea-dept-all">${__("Show everyone")}</a>`
+							: __("Click a department to show only its people in the table.")
+					}</span>
+				</div>
+				<table class="table table-sm table-hover">
+					<thead><tr>
+						<th>${__("Department")}</th>
+						<th class="text-right">${__("People")}</th>
+						<th class="text-right">${__("Late")}</th>
+						<th class="text-right">${__("Absent")}</th>
+						<th class="text-right">${__("Unpaid")}</th>
+						<th class="text-right">${__("Take-home")}</th>
+					</tr></thead>
+					<tbody>${keys.map((key) => line(key, groups.get(key))).join("")}</tbody>
+					<tfoot>${line(null, total, true)}</tfoot>
+				</table>
+			</div>`);
+
+		const show = (department) => {
+			const df = grid.docfields.find((d) => d.fieldname === "department");
+			if (department === null || department === shown) {
+				delete grid.filter.department;
+				grid.header_search?.search_columns?.department?.find("input").val("");
+			} else {
+				grid.filter.department = { df, value: department };
+			}
+			grid.grid_pagination?.go_to_page(1);
+			grid.refresh();
+			frm.events.drea_department_totals(frm);
+			frm.scroll_to_field("employees");
+		};
+		field.$wrapper.find(".drea-dept-row[data-department]").on("click", function () {
+			show($(this).attr("data-department"));
+		});
+		field.$wrapper.find(".drea-dept-all").on("click", () => show(null));
 	},
 
 	drea_fill_employees: function (frm) {

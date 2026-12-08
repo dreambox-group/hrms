@@ -243,11 +243,12 @@
 	let pending_until = window.location.hash === "#tutorial" ? Date.now() + 15000 : 0;
 	const pending = () => Date.now() < pending_until;
 	function on_route() {
-		const route = frappe.get_route();
+		// no route for a moment while a page (the print view) opens
+		const route = frappe.get_route() || [];
 		let tries = 0;
 		const wait = setInterval(() => {
 			tries += 1;
-			const now = frappe.get_route();
+			const now = frappe.get_route() || [];
 			if (now[0] !== route[0] || now[1] !== route[1] || tries > 40)
 				return clearInterval(wait);
 			let page = null;
