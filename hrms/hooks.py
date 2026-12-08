@@ -425,6 +425,7 @@ get_matching_queries = "hrms.hr.utils.get_matching_queries"
 # for anyone else it stays on the page, without a "Not permitted" pop-up (hrms.overrides.list_view_settings)
 override_whitelisted_methods = {
 	"frappe.desk.doctype.list_view_settings.list_view_settings.save_listview_settings": "hrms.overrides.list_view_settings.save_listview_settings",
+	"frappe.desk.reportview.export_query": "hrms.overrides.reportview.export_query",
 }
 
 regional_overrides = {

@@ -168,11 +168,7 @@
 					__("Leave Type"),
 					__("Which leave: its rules decide paid or unpaid and whether holidays count."),
 				],
-				[
-					"from_date",
-					__("Dates"),
-					__("From and To. Tick <b>Half Day</b> for half a day."),
-				],
+				["from_date", __("Dates"), __("From and To.")],
 				[
 					"total_leave_days",
 					__("Total Leave Days"),
@@ -183,10 +179,10 @@
 				["leave_balance", __("Balance"), __("What they had before this request.")],
 				["description", __("Reason"), __("Why; their approvers see it.")],
 				[
-					"leave_approver",
-					__("Approver"),
+					"approvers",
+					__("Approvers"),
 					__(
-						"Who decides. With approval by levels (HR Settings), all of the department's approvers are listed and decide.",
+						"Who decides: the department's approvers, each with their decision. Required ones must all approve; nobody above means it is approved on sending.",
 					),
 				],
 				[
@@ -199,7 +195,9 @@
 				[
 					"rejection_reason",
 					__("Reason for Rejection"),
-					__("Why it was rejected, as the approver wrote it; the employee sees it in Drea One."),
+					__(
+						"Why it was rejected, as the approver wrote it; the employee sees it in Drea One.",
+					),
 				],
 			],
 			end: [
