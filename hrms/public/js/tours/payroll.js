@@ -430,7 +430,7 @@
 					"deductions",
 					__("Deductions"),
 					__(
-						"Taken from pay: Late Penalty (<code>late_entry_days * 5000</code>) and Unpaid Leave (a day's pay per unpaid day). Nothing else: the company pays BPJS and PPh 21.",
+						"Taken from pay (leaders: from their prive): Late Penalty (Rp5.000 per late day) and Unpaid Leave (a day's pay per absent day or day of leave without pay). People with <b>Automatic Check-in</b> ticked on their Employee lose nothing for absent or late days; leave without pay is still cut. Nothing else: the company pays BPJS and PPh 21.",
 					),
 				],
 				[

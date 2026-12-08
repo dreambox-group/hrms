@@ -92,6 +92,39 @@ class TestDreaSalarySlipPrint(IntegrationTestCase):
 			],
 		)
 
+	def test_slip_lines_without_their_formula_still_print_once(self):
+		# a real slip's lines carry no formula: the components' formulas tell the cuts apart
+		for name, abbr, formula in (
+			("_Test Drea Print Late", "_TDPL", "late_entry_days * 5000"),
+			(
+				"_Test Drea Print Unpaid",
+				"_TDPU",
+				"base * (leave_without_pay + absent_days) / total_working_days",
+			),
+		):
+			if not frappe.db.exists("Salary Component", name):
+				frappe.get_doc(
+					{
+						"doctype": "Salary Component",
+						"salary_component": name,
+						"salary_component_abbr": abbr,
+						"type": "Deduction",
+						"formula": formula,
+					}
+				).insert()
+		slip = full_time_slip(
+			deductions=[row("_Test Drea Print Unpaid", 900_000), row("_Test Drea Print Late", 15_000)]
+		)
+
+		self.assertEqual(
+			[(r["label"], r["detail"], r["amount"]) for r in get_salary_slip_print_data(slip)["deductions"]],
+			[
+				("Late Days", "3 days", 15_000),
+				("Absent Days", "1 day", 300_000),
+				("Unpaid Leave", "2 days", 600_000),
+			],
+		)
+
 	def test_unpaid_days_from_prorated_earnings_still_shown(self):
 		"""Older structures cut pay through earnings that depend on payment days."""
 		slip = full_time_slip(

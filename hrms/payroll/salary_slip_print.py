@@ -35,8 +35,9 @@ def get_salary_slip_print_data(doc) -> dict:
 	deductions = []
 	attendance = attendance_deductions(doc, flt(lost, 0))
 	unpaid = 0.0
+	formulas = component_formulas(doc)
 	for row in counted(doc.deductions):
-		formula = row.formula or ""
+		formula = row.get("formula") or formulas.get(row.salary_component) or ""
 		if "late_entry_days" in formula:
 			attendance[0]["amount"] += flt(row.amount)
 		elif "absent_days" in formula or "leave_without_pay" in formula:
@@ -68,6 +69,34 @@ def get_salary_slip_print_data(doc) -> dict:
 		"company_paid": company_paid,
 		"total_company_paid": sum(r["amount"] for r in company_paid),
 	}
+
+
+def component_formulas(doc) -> dict:
+	"""Each deduction's formula. A slip's lines don't keep it (only the structure's do), so the late and
+	unpaid cuts were printed twice: as their own lines and as Rp 0 day rows (UAT P8, 7 Dec 2026)."""
+	components = list({row.salary_component for row in doc.get("deductions") or [] if not row.get("formula")})
+	if not components:
+		return {}
+
+	formulas = {}
+	if doc.get("salary_structure"):
+		for row in frappe.get_all(
+			"Salary Detail",
+			filters={
+				"parenttype": "Salary Structure",
+				"parent": doc.salary_structure,
+				"salary_component": ("in", components),
+			},
+			fields=["salary_component", "formula"],
+		):
+			if row.formula:
+				formulas[row.salary_component] = row.formula
+	for row in frappe.get_all(
+		"Salary Component", filters={"name": ("in", components)}, fields=["name", "formula"]
+	):
+		if row.formula:
+			formulas.setdefault(row.name, row.formula)
+	return formulas
 
 
 def add_unpaid_cut(attendance, doc, amount):

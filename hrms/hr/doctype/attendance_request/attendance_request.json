@@ -27,6 +27,7 @@
   "outside_office_section",
   "employee_checkin",
   "status",
+  "rejection_reason",
   "column_break_outside_office",
   "approvers",
   "amended_from"
@@ -169,6 +170,14 @@
    "read_only": 1
   },
   {
+   "depends_on": "eval:doc.rejection_reason",
+   "fieldname": "rejection_reason",
+   "fieldtype": "Small Text",
+   "label": "Reason for Rejection",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "fieldname": "column_break_outside_office",
    "fieldtype": "Column Break"
   },
@@ -185,7 +194,7 @@
  "icon": "calendar-plus",
  "is_submittable": 1,
  "links": [],
- "modified": "2026-12-01 14:00:00.000000",
+ "modified": "2026-12-07 20:00:00.000000",
  "modified_by": "Administrator",
  "module": "HR",
  "name": "Attendance Request",

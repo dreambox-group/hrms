@@ -72,6 +72,21 @@ def summarise(slips, lines, use_net_pay=0):
 
 
 class TestSummarise(IntegrationTestCase):
+	def test_a_leaders_cut_comes_off_prive(self):
+		# owner, 7 Dec 2026: a leader without automatic attend is cut from their drawing
+		slips = [slip("SS-1", net_pay=9_485_000)]
+		lines = {
+			"SS-1": [
+				line("earnings", "Prive", 10_000_000),
+				line("deductions", "Late Penalty", 15_000),  # mapped to SALARY, but no salary is paid
+				line("deductions", "Unpaid Leave", 500_000),
+			]
+		}
+		components = {**COMPONENTS, "Unpaid Leave": "SALARY"}
+		sent = df.summarise(slips, lines, COMPANY, DIVISION, components, CODES, 0)
+		self.assertEqual(sent["people"][0]["amounts"], {"PRIVE": 9_485_000})
+		self.assertEqual(sent["rows"][0]["take_home"], 9_485_000)
+
 	def test_people_add_up_to_the_rows(self):
 		slips = [
 			slip("SS-1", department="Finance - Db", net_pay=9_000_000),
@@ -540,13 +555,17 @@ class TestSend(IntegrationTestCase):
 
 	def test_server_errors_and_network_errors_are_retried_three_times(self):
 		with patch.object(df.requests, "post", return_value=response(503, {"error": "down"})) as post:
-			df.send(self.entry.name)
+			result = df.send(self.entry.name)
 		self.assertEqual(post.call_count, 3)
+		# HR reads plain words, not Drea Finance's error page
+		self.assertEqual(result["message"], "Drea Finance didn't answer. Nothing was sent; try again later.")
+		self.assertIn("didn't answer", self.entry.written["drea_finance_status"])
+		self.assertNotIn("down", self.entry.written["drea_finance_status"])
 		with patch.object(df.requests, "post", side_effect=requests.ConnectionError()) as post:
 			with self.assertRaises(df.PayrollSendError):
 				df.send(self.entry.name)
 		self.assertEqual(post.call_count, 3)
-		self.assertIn("could not be reached", self.entry.written["drea_finance_status"])
+		self.assertIn("didn't answer", self.entry.written["drea_finance_status"])
 
 	def test_automatic_send_does_nothing_while_switched_off(self):
 		with (

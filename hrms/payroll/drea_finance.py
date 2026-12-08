@@ -127,7 +127,11 @@ def summarise(slips, lines_by_slip, company_code, division_code, components, cod
 
 
 def person_amounts(slip, lines, components, codes, problems) -> dict:
-	"""{pay code: whole rupiah} for one slip; a cut mapped to an earning code is taken off it."""
+	"""{pay code: whole rupiah} for one slip; a cut mapped to an earning code is taken off it.
+
+	A leader is paid prive, not salary: their late and absent cuts (mapped to SALARY) are taken off
+	PRIVE when the slip pays PRIVE and no SALARY (owner, 7 Dec 2026)."""
+	paid = {components.get(line["salary_component"]) for line in lines if line["parentfield"] == "earnings"}
 	amounts = {}
 	for line in lines:
 		if (
@@ -164,6 +168,8 @@ def person_amounts(slip, lines, components, codes, problems) -> dict:
 		amount = round(flt(line["amount"]))
 		if line["parentfield"] == "deductions" and kind == "earning":
 			amount = -amount  # a cut the company keeps, e.g. the late penalty
+			if code == "SALARY" and "SALARY" not in paid and "PRIVE" in paid:
+				code = "PRIVE"
 		amounts[code] = amounts.get(code, 0) + amount
 	return {k: v for k, v in sorted(amounts.items()) if v}
 
@@ -353,6 +359,11 @@ def settings() -> dict:
 	}
 
 
+def no_answer() -> str:
+	"""What HR reads when Drea Finance is down or answers with a server error (owner, 7 Dec 2026)."""
+	return _("Drea Finance didn't answer. Nothing was sent; try again later.")
+
+
 def post(url: str, key: str, payload: dict):
 	"""POST with at most three tries; retries only a network error or a 5xx (a 4xx needs a person)."""
 	waits = list(RETRY_WAITS)
@@ -418,17 +429,16 @@ def send(payroll_entry: str, test: bool = False, automatic: bool = False) -> dic
 			payload = {**payload, "version": version}
 			response = post(conf["url"], conf["key"], payload)
 	except requests.RequestException:
-		note(
-			_(
-				"Not sent: Drea Finance could not be reached (tried three times). Use Send to Drea Finance later."
-			)
-		)
+		note(no_answer() + " " + _("(tried three times)"))
 		frappe.log_error(
 			"Drea Finance payroll: unreachable", reference_doctype="Payroll Entry", reference_name=pe.name
 		)
-		raise PayrollSendError(_("Drea Finance could not be reached. Try again later."))
+		raise PayrollSendError(no_answer())
 
 	body, message = describe(response)
+	if response.status_code >= 500:
+		# Drea Finance's own error page means nothing to HR; the details go to the Error Log below
+		server_message, message = message, no_answer()
 	label = _("Test") if dry_run else _("Version {0}").format(version)
 	if response.ok and not dry_run:
 		pe.db_set(
@@ -444,15 +454,16 @@ def send(payroll_entry: str, test: bool = False, automatic: bool = False) -> dic
 				extra += _(", of which prive {0}").format(totals["prive"])
 			extra += ")"
 		note(f"{label}: {body.get('status') or response.status_code}. {message}{extra}")
+	elif response.status_code >= 500:
+		note(f"{label}: {message}")
+		frappe.log_error(
+			"Drea Finance payroll: server error",
+			f"{response.status_code}: {server_message}",
+			reference_doctype="Payroll Entry",
+			reference_name=pe.name,
+		)
 	else:
 		note(_("{0} refused ({1}): {2}").format(label, response.status_code, message))
-		if response.status_code >= 500:
-			frappe.log_error(
-				"Drea Finance payroll: server error",
-				message,
-				reference_doctype="Payroll Entry",
-				reference_name=pe.name,
-			)
 	return {
 		"ok": response.ok,
 		"status_code": response.status_code,

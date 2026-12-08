@@ -18,6 +18,7 @@
 					{{ row.label }}
 				</span>
 				<span class="flex flex-row items-center gap-1.5">
+					<span v-if="row.amount" class="text-[13px] font-semibold text-gray-700 tabular-nums">{{ rupiah(row.amount) }}</span>
 					<span :class="['text-xl font-bold leading-none', row.count ? TONE_TEXT[row.tone] : 'text-gray-500']">{{ row.count }}</span>
 					<FeatherIcon v-if="row.dates.length" :name="open === row.key ? 'chevron-up' : 'chevron-down'" class="h-4 w-4 text-gray-600" />
 				</span>
@@ -28,11 +29,13 @@
 		</div>
 
 		<p class="pt-1 text-[13px] leading-snug text-gray-700">
-			{{
-				total
-					? __("Each of these is deducted from your pay for this period. Something wrong? Talk to HR.")
-					: __("Nothing to deduct so far. Keep it up!")
-			}}
+			<template v-if="penalties.auto_checkin">
+				{{ __("You're on automatic check-in, so late days and days without a check-in aren't deducted. Unpaid leave still is.") }}
+			</template>
+			<template v-else-if="total">
+				{{ __("Each late day is {0}; unpaid days are deducted from your pay for this period. Something wrong? Talk to HR.", [rupiah(penalties.late_penalty_per_day)]) }}
+			</template>
+			<template v-else>{{ __("Nothing to deduct so far. Keep it up!") }}</template>
 		</p>
 	</section>
 </template>
@@ -57,12 +60,21 @@ const period = computed(() => {
 })
 
 const day = (date) => dayjs(date).format("ddd D MMM")
+// Rp5.000, as on the payslip
+const rupiah = (amount) => `Rp${Math.round(amount || 0).toLocaleString("id-ID")}`
 const rows = computed(() => {
 	const p = penalties.value
 	if (!p) return []
 	const unpaidDays = p.unpaid_leave.reduce((sum, row) => sum + row.days, 0)
 	return [
-		{ key: "late", label: __("Late days"), tone: "warn", count: p.late.length, dates: p.late.map(day) },
+		{
+			key: "late",
+			label: __("Late days"),
+			tone: "warn",
+			count: p.late.length,
+			amount: p.late.length * (p.late_penalty_per_day || 0),
+			dates: p.late.map(day),
+		},
 		{
 			key: "unpaid",
 			label: __("Unpaid leave days"),

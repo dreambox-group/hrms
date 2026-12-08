@@ -293,6 +293,8 @@ doc_events = {
 			"hrms.overrides.employee_master.publish_update",
 			# shifts from the team's Work Pattern
 			"hrms.hr.doctype.work_pattern.work_pattern.on_employee_update",
+			# open leave requests follow a department move to the new approvers
+			"hrms.hr.doctype.leave_application.leave_application.move_open_leave_with_employee",
 		],
 		"after_insert": [
 			"hrms.overrides.employee_master.update_job_applicant_and_offer",
@@ -423,6 +425,7 @@ get_matching_queries = "hrms.hr.utils.get_matching_queries"
 # for anyone else it stays on the page, without a "Not permitted" pop-up (hrms.overrides.list_view_settings)
 override_whitelisted_methods = {
 	"frappe.desk.doctype.list_view_settings.list_view_settings.save_listview_settings": "hrms.overrides.list_view_settings.save_listview_settings",
+	"frappe.desk.reportview.export_query": "hrms.overrides.reportview.export_query",
 }
 
 regional_overrides = {

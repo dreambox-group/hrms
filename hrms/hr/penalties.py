@@ -15,6 +15,7 @@ from frappe.utils import add_days, add_months, cint, getdate
 from hrms.hr.doctype.leave_application.leave_application import get_number_of_leave_days
 from hrms.hr.doctype.shift_assignment.shift_assignment import get_employee_shift
 from hrms.hr.workforce_today import get_leave_on, is_late
+from hrms.payroll.drea_payroll_setup import LATE_PENALTY_PER_DAY
 
 
 def get_pay_period(date=None) -> tuple:
@@ -57,9 +58,14 @@ def get_penalties(employee: str, date=None) -> dict:
 		):
 			no_checkin.append(day.date)
 
+	# the slip's rule (drea_payroll_setup): Rp5.000 a late day; automatic attend cuts neither late days
+	# nor days without a check-in
+	auto_checkin = bool(cint(frappe.db.get_value("Employee", employee, "auto_checkin")))
 	return {
 		"period_start": start,
 		"period_end": end,
+		"auto_checkin": auto_checkin,
+		"late_penalty_per_day": 0 if auto_checkin else LATE_PENALTY_PER_DAY,
 		"late": late,
 		"no_checkin": no_checkin,
 		"unpaid_leave": get_unpaid_leave(employee, leave, start, end),

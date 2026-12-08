@@ -195,12 +195,14 @@
 						"Meeting di Luar, Tugas di Luar or WFH, with an optional note. The supervisors decide that day: declined counts as late.",
 					),
 				],
+				// the photo itself (selfie_preview); the file field is hidden since 7 Dec 2026
 				[
-					"selfie",
+					"selfie_preview",
 					__("Selfie"),
 					__(
-						"The photo taken at check-in in Drea One. Deleted after the days set in HR Settings.",
+						"The photo taken at check-in in Drea One, shown as a picture. Deleted after 90 days (HR Settings).",
 					),
+					"selfie_section",
 				],
 			],
 		}),

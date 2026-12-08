@@ -1628,14 +1628,9 @@ class SalarySlip(TransactionBase):
 			]
 
 		if self.is_new() and not tax_components:
+			# quietly: Drea's structures have no tax component (the company pays PPh 21), and the notice
+			# came once per slip, which HR read as an error (owner, 7 Dec 2026)
 			tax_components = self.get_tax_components()
-			frappe.msgprint(
-				_(
-					"Added tax components from the Salary Component master as the salary structure didn't have any tax component."
-				),
-				indicator="blue",
-				alert=True,
-			)
 
 		self._component_based_variable_tax = {}
 		if tax_components and self.payroll_period and self.salary_structure:

@@ -361,22 +361,32 @@ def has_permission(doc, ptype=None, user=None, debug=False) -> bool:
 
 
 def delete_expired_selfies() -> None:
+	"""Deletes check-in selfies older than HR Settings' "Delete Selfies After (Days)" (90, the owner's
+	decision of 7 Dec 2026) with their links, and clears the old HRIS's photo links on the same rule."""
 	retention_days = cint(frappe.db.get_single_value("HR Settings", "selfie_retention_days"))
 	if retention_days <= 0:
 		return
 
+	cutoff = add_days(now_datetime(), -retention_days)
 	files = frappe.get_all(
 		"File",
 		filters={
 			"attached_to_doctype": "Employee Checkin",
 			"attached_to_field": "selfie",
-			"creation": ("<", add_days(now_datetime(), -retention_days)),
+			"creation": ("<", cutoff),
 		},
 		fields=["name", "attached_to_name"],
 	)
 	for file in files:
 		frappe.db.set_value("Employee Checkin", file.attached_to_name, "selfie", None, update_modified=False)
 		frappe.delete_doc("File", file.name, ignore_permissions=True)
+
+	EmployeeCheckin = frappe.qb.DocType("Employee Checkin")
+	(
+		frappe.qb.update(EmployeeCheckin)
+		.set(EmployeeCheckin.old_hris_photo_link, None)
+		.where(EmployeeCheckin.old_hris_photo_link.isnotnull() & (EmployeeCheckin.time < cutoff))
+	).run()
 
 
 @frappe.whitelist(methods=["POST"])

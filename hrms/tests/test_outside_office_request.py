@@ -110,7 +110,8 @@ class TestOutsideOfficeRequest(HRMSTestSuite):
 	def decide_as(self, user, name, decision):
 		frappe.set_user(user)
 		try:
-			return decide(name, decision)
+			# a decline needs a reason (owner, 7 Dec 2026)
+			return decide(name, decision, "Not a client visit" if decision == "Rejected" else None)
 		finally:
 			frappe.set_user("Administrator")
 
@@ -288,10 +289,21 @@ class TestOutsideOfficeRequest(HRMSTestSuite):
 		self.mark_auto_attendance()
 		marked = self.attendance()
 		self.assertFalse(marked.late_entry)
-		self.decide_as(LEAD, self.request_for(), "Rejected")
+		name = self.request_for()
+		self.decide_as(LEAD, name, "Rejected")
 		attendance = self.attendance()
 		self.assertEqual(attendance.name, marked.name)
 		self.assertTrue(attendance.late_entry)
+		# the reason is kept and told to the employee
+		self.assertEqual(
+			frappe.db.get_value("Attendance Request", name, "rejection_reason"), "Not a client visit"
+		)
+		self.assertTrue(
+			frappe.db.exists(
+				"PWA Notification",
+				{"reference_document_name": name, "message": ("like", "%Not a client visit%")},
+			)
+		)
 
 	# --- not decided that day: present ---------------------------------------------------------------
 

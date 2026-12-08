@@ -5,9 +5,42 @@
 				<h2 class="text-lg font-bold text-ink">{{ doc.leave_type }}</h2>
 				<div v-if="!isOwnLeave" class="mt-0.5 text-sm text-gray-700">{{ doc.employee_name }}</div>
 			</div>
-			<span :class="['whitespace-nowrap rounded px-2.5 py-0.5 text-xs font-medium', TONE_CLASSES[tone]]">
-				{{ __(LEAVE_STATUS_LABEL[status] || status) }}
-			</span>
+			<div class="flex flex-row items-center gap-2">
+				<span :class="['whitespace-nowrap rounded px-2.5 py-0.5 text-xs font-medium', TONE_CLASSES[tone]]">
+					{{ __(LEAVE_STATUS_LABEL[status] || status) }}
+				</span>
+				<!-- the employee's own waiting request: one icon to take it back -->
+				<button
+					v-if="canWithdraw"
+					type="button"
+					class="flex h-9 w-9 items-center justify-center rounded-xl text-gray-700 hover:bg-red-50 hover:text-[#B63546]"
+					:aria-label="__('Withdraw this request')"
+					:title="__('Withdraw this request')"
+					@click="confirmWithdraw = true"
+				>
+					<FeatherIcon name="trash-2" class="h-[18px] w-[18px]" />
+				</button>
+			</div>
+		</div>
+
+		<div
+			v-if="canWithdraw && confirmWithdraw"
+			class="flex flex-row flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FDECEE] px-3.5 py-2.5 text-sm text-[#8A1F2E]"
+		>
+			<span class="font-semibold">{{ __("Withdraw this leave request?") }}</span>
+			<div class="flex flex-row gap-2">
+				<button type="button" class="rounded-full px-3 py-1.5 font-semibold text-ink hover:bg-white" @click="confirmWithdraw = false">
+					{{ __("Keep") }}
+				</button>
+				<button
+					type="button"
+					class="rounded-full bg-[#B63546] px-3 py-1.5 font-semibold text-white hover:bg-[#9C2C3C] disabled:opacity-60"
+					:disabled="withdrawLeave.loading"
+					@click="withdrawRequest"
+				>
+					{{ withdrawLeave.loading ? __("Withdrawing…") : __("Withdraw") }}
+				</button>
+			</div>
 		</div>
 
 		<div class="flex flex-col gap-2.5 text-sm">
@@ -39,6 +72,13 @@
 				</div>
 			</li>
 		</ol>
+
+		<div
+			v-if="doc.status === 'Rejected' && doc.rejection_reason"
+			class="rounded-xl bg-[#FDECEE] px-3.5 py-2.5 text-sm text-[#8A1F2E] whitespace-pre-line"
+		>
+			<span class="font-semibold">{{ __("Reason for rejection") }}:</span> {{ doc.rejection_reason }}
+		</div>
 
 		<LeaveRequestActions :doc="doc" hide-approvers @decided="emit('changed')" />
 
@@ -112,6 +152,43 @@ const isOwnLeave = computed(() => doc.value?.employee === employee?.data?.name)
 const isHR = computed(() =>
 	(user?.data?.roles || []).some((role) => ["HR Manager", "HR User", "System Manager"].includes(role))
 )
+
+// the employee's own request, still waiting: they can take it back
+const canWithdraw = computed(() => isOwnLeave.value && doc.value?.docstatus === 0 && doc.value?.status === "Open")
+const confirmWithdraw = ref(false)
+watch(
+	() => props.name,
+	() => (confirmWithdraw.value = false)
+)
+const withdrawLeave = createResource({ url: "hrms.api.employee_app.withdraw_leave_application" })
+function withdrawRequest() {
+	withdrawLeave.submit(
+		{ name: props.name },
+		{
+			onSuccess() {
+				confirmWithdraw.value = false
+				toast({
+					title: __("Withdrawn"),
+					text: __("Your leave request was withdrawn."),
+					icon: "check-circle",
+					position: "bottom-center",
+					iconClasses: "text-green-500",
+				})
+				resource.reload()
+				emit("changed")
+			},
+			onError(error) {
+				toast({
+					title: __("Error"),
+					text: error.messages?.[0] || __("The request could not be withdrawn."),
+					icon: "alert-circle",
+					position: "bottom-center",
+					iconClasses: "text-red-500",
+				})
+			},
+		}
+	)
+}
 
 // requests to change or cancel this leave (and the one that gave it new dates)
 const changes = createResource({ url: "hrms.api.employee_app.get_my_leave_changes" })
